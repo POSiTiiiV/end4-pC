@@ -23,9 +23,8 @@ Singleton {
         RecordWithSound
     }
 
-    // Google Lens takes the image itself and answers with a link to its results (no file host in between;
-    // the old one, uguu.se, no longer exists, so Lens opened on its empty "upload a file" page)
-    readonly property string lensUploadUrl: "https://lens.google.com/v3/upload?hl=en&re=df&ep=gisbubb"
+    // Google Lens: scripts/images/google_lens.py has the browser post the snip to Lens itself (the old file host,
+    // uguu.se, no longer exists; a results link from an upload the shell made opens as "Expired visual search")
 
     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "", systemAudio = false, microphone = false) {
         // Set command for action
@@ -62,7 +61,7 @@ Singleton {
                 return ["bash", "-c", `${cropToStdout} | ${annotationCommand} && ${cleanup}`]
                 break;
             case ScreenshotAction.Action.Search:
-                return ["bash", "-c", `${cropInPlace} && url=$(curl -sS -m 30 -o /dev/null -w '%{redirect_url}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' -F 'encoded_image=@${StringUtils.shellSingleQuoteEscape(screenshotPath)};type=image/png' '${root.lensUploadUrl}' 2>&1); case "$url" in https://*) xdg-open "$url" ;; *) notify-send -a "Screen Snip" "Google Lens search failed" "\${url:-No answer from Google Lens}" ;; esac; ${cleanup}`]
+                return ["bash", "-c", `${cropInPlace} && { python3 '${Quickshell.shellPath("scripts/images/google_lens.py")}' '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' || notify-send -a "Screen Snip" "Google Lens search failed"; }; ${cleanup}`]
                 break;
             case ScreenshotAction.Action.CharRecognition:
                 return ["bash", "-c", `${cropInPlace} && tesseract '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && ${cleanup}`]
