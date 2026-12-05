@@ -193,6 +193,11 @@ AbstractBackgroundWidget {
                     visible: root.displayedArtFilePath === ""
                 }
 
+                InstagramArt {
+                    anchors.fill: parent
+                    player: root.currentPlayer
+                }
+
                 Rectangle {
                     anchors.fill: parent
                     gradient: Gradient {
@@ -312,6 +317,11 @@ AbstractBackgroundWidget {
                         iconSize: root.cardHeight / 3
                         color: Appearance.colors.colOnSecondaryContainer
                         visible: root.displayedArtFilePath === ""
+                    }
+
+                    InstagramArt {
+                        anchors.fill: parent
+                        player: root.currentPlayer
                     }
                 }
 
@@ -457,6 +467,11 @@ AbstractBackgroundWidget {
                         color: Appearance.colors.colOnSecondaryContainer
                         visible: root.displayedArtFilePath === ""
                     }
+
+                    InstagramArt {
+                        anchors.fill: parent
+                        player: root.currentPlayer
+                    }
                 }
 
                 // Artist / title
@@ -601,6 +616,11 @@ AbstractBackgroundWidget {
                             iconSize: root.cardHeight / 3
                             color: Appearance.colors.colOnSecondaryContainer
                             visible: root.displayedArtFilePath === ""
+                        }
+
+                        InstagramArt {
+                            anchors.fill: parent
+                            player: root.currentPlayer
                         }
                     }
 
@@ -818,6 +838,11 @@ AbstractBackgroundWidget {
                                 iconSize: 22
                                 color: Appearance.colors.colOnPrimaryContainer
                                 visible: root.displayedArtFilePath === ""
+                            }
+
+                            InstagramArt {
+                                anchors.fill: parent
+                                player: root.currentPlayer
                             }
                         }
 

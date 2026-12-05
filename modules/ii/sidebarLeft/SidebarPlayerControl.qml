@@ -179,6 +179,10 @@ Item {
                         sourceSize.width: artBackground.width * 2
                         sourceSize.height: artBackground.height * 2
                     }
+                    InstagramArt {
+                        anchors.fill: parent
+                        player: root.player
+                    }
                 }
 
                 MaterialShape {
@@ -205,6 +209,10 @@ Item {
                         antialiasing: true
                         sourceSize.width: artBackground.width * 2
                         sourceSize.height: artBackground.height * 2
+                    }
+                    InstagramArt {
+                        anchors.fill: parent
+                        player: root.player
                     }
                 }
 
