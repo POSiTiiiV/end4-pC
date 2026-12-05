@@ -514,7 +514,6 @@ QtObject {
             page: Translation.tr("Desktop"), title: Translation.tr("Clock"), icon: "schedule", cards: [
                 { type: "toggle", key: "desktop:Clock/Enable desktop clock", title: Translation.tr("Enable"), icon: "schedule" },
                 { type: "toggle", key: "desktop:Clock/Clock only when locked", title: Translation.tr("Only when locked"), icon: "lock" },
-                { type: "select", key: "desktop:Placement strategy", title: Translation.tr("Placement"), icon: "drag_pan" },
                 { type: "select", key: "desktop:Clock style", title: Translation.tr("Style"), icon: "schedule" },
                 { type: "select", key: "desktop:Clock style (locked)", title: Translation.tr("Style (locked)"), icon: "lock_clock" }
             ]

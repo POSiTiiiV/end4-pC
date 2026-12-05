@@ -652,6 +652,38 @@ ContentPage {
         }
 
         ContentSection {
+            icon: "auto_awesome_mosaic"
+            shape: MaterialShape.Shape.Bun
+            title: Translation.tr("Widget placement")
+
+            // one setting for every desktop widget, clock included (the visualizer stays at the bottom)
+            ConfigSelectionArray {
+                text: Translation.tr("Widget placement")
+                icon: "auto_awesome_mosaic"
+                Layout.fillWidth: false
+                currentValue: DesktopWidgets.placementStrategy
+                onSelected: newValue => DesktopWidgets.setPlacementStrategy(newValue)
+                options: [
+                    {
+                        displayName: Translation.tr("Draggable"),
+                        icon: "drag_pan",
+                        value: "free"
+                    },
+                    {
+                        displayName: Translation.tr("Least busy"),
+                        icon: "category",
+                        value: "leastBusy"
+                    },
+                    {
+                        displayName: Translation.tr("Most busy"),
+                        icon: "shapes",
+                        value: "mostBusy"
+                    },
+                ]
+            }
+        }
+
+        ContentSection {
             id: settingsClock
             icon: "clock_loader_40"
             shape: MaterialShape.Shape.Bun
@@ -689,32 +721,6 @@ ContentPage {
                     onCheckedChanged: {
                         Config.options.background.widgets.clock.showOnlyWhenLocked = checked;
                     }
-                }
-                ConfigSelectionArray {
-                    text: Translation.tr("Placement strategy")
-                    icon: "move"
-                    Layout.fillWidth: false
-                    currentValue: Config.options.background.widgets.clock.placementStrategy
-                    onSelected: newValue => {
-                        Config.options.background.widgets.clock.placementStrategy = newValue;
-                    }
-                    options: [
-                        {
-                            displayName: Translation.tr("Draggable"),
-                            icon: "drag_pan",
-                            value: "free"
-                        },
-                        {
-                            displayName: Translation.tr("Least busy"),
-                            icon: "category",
-                            value: "leastBusy"
-                        },
-                        {
-                            displayName: Translation.tr("Most busy"),
-                            icon: "shapes",
-                            value: "mostBusy"
-                        },
-                    ]
                 }
                 ConfigSelectionArray {
                     text: Translation.tr("Clock style")
@@ -1820,30 +1826,6 @@ ContentPage {
                 Layout.bottomMargin: 10
 
                 GroupedList {
-                    ConfigSelectionArray {
-                        text: Translation.tr("Widget placement")
-                        icon: "auto_awesome_mosaic"
-                        Layout.fillWidth: false
-                        currentValue: DesktopWidgets.placementStrategy
-                        onSelected: newValue => DesktopWidgets.setPlacementStrategy(newValue)
-                        options: [
-                            {
-                                displayName: Translation.tr("Draggable"),
-                                icon: "drag_pan",
-                                value: "free"
-                            },
-                            {
-                                displayName: Translation.tr("Least busy"),
-                                icon: "category",
-                                value: "leastBusy"
-                            },
-                            {
-                                displayName: Translation.tr("Most busy"),
-                                icon: "shapes",
-                                value: "mostBusy"
-                            },
-                        ]
-                    }
                     ConfigSwitch {
                         Layout.fillWidth: true
                         buttonIcon: "grid_4x4"

@@ -101,11 +101,6 @@ Singleton {
         "desktop:Wallpaper/Centered wallpaper/Centered wallpaper size": root.optionSlider("background.centeredWallpaperSize", 400, 800, [400], false),
         "desktop:Clock/Enable desktop clock": root.optionSwitch("background.widgets.clock.enable"),
         "desktop:Clock/Clock only when locked": root.optionSwitch("background.widgets.clock.showOnlyWhenLocked"),
-        "desktop:Placement strategy": root.optionSelect("background.widgets.clock.placementStrategy", [
-            { displayName: Translation.tr("Draggable"), icon: "drag_pan", value: "free" },
-            { displayName: Translation.tr("Least busy"), icon: "category", value: "leastBusy" },
-            { displayName: Translation.tr("Most busy"), icon: "shapes", value: "mostBusy" }
-        ]),
         "desktop:Clock style": root.optionSelect("background.widgets.clock.style", [
             { displayName: Translation.tr("Digital"), icon: "timer_10", value: "digital" },
             { displayName: Translation.tr("Cookie"), icon: "cookie", value: "cookie" },
