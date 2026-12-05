@@ -594,12 +594,15 @@ MouseArea {
                         }
                     }
 
+                    // while the Random panel is open, the grid under it doesn't react (hover, clicks, scrolling)
                     MouseArea {
                         anchors.fill: parent
                         visible: randomPanel.open
                         z: 9
+                        hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: randomPanel.open = false
+                        onWheel: wheel => wheel.accepted = true
                     }
 
                     BouncyPopup {
