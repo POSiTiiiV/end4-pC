@@ -111,6 +111,16 @@ Item {
             root.requestLayout();
         }
     }
+    // screen edges the bar (and any other panel with an exclusive zone) takes: the layout keeps its margin from
+    // them, not from the screen edge. Hyprland's figure, else the bar's size (as MediaControls does)
+    function _reserved() {
+        const r = HyprlandData.monitors.find(m => m.name === root.screen.name)?.reserved;
+        if (r)
+            return { left: r[0], top: r[1], right: r[2], bottom: r[3] };
+        const bar = Config.options.bar;
+        return bar.vertical ? { [bar.bottom ? "right" : "left"]: Appearance.sizes.verticalBarWidth }
+            : { [bar.bottom ? "bottom" : "top"]: Appearance.sizes.barHeight };
+    }
     function _layout() {
         // before both have loaded, the defaults would be saved as this wallpaper's choice
         if (!Config.ready || !WidgetPositions.ready)
@@ -195,7 +205,8 @@ Item {
                         alone: w.configEntryName === "clock", optional: !w.movedByHand && !!root._optional[w.configEntryName] },
                     w.movedByHand ? { x: Math.round(w.targetX), y: Math.round(w.targetY) } : {},
                     options[i].length ? { sizes: options[i].map(o => [Math.round(o.w), Math.round(o.h)]) } : {})),
-                avoid: all.filter(w => !placed.includes(w)).map(box)
+                avoid: all.filter(w => !placed.includes(w)).map(box),
+                reserved: root._reserved()
             })];
         layoutProc.running = false;
         layoutProc.running = true;

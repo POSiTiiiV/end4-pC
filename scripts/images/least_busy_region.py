@@ -5,6 +5,8 @@ import os
 os.environ["OPENCV_LOG_LEVEL"] = "SILENT"
 import cv2
 import numpy as np
+# OpenCL's first-use setup (for the face cascades) takes longer than the whole layout without it
+cv2.ocl.setUseOpenCL(False)
 import argparse
 import json
 import random
@@ -395,12 +397,67 @@ def main():
         "dominant_color": dominant_color_hex
     }))
 
+def subject_mask(color):
+    """Where the picture's subject is, 0..1, at 320 px wide: people (a face, its hair and the body below it) and,
+    weaker, what stands out (spectral residual saliency, e.g. a moon). A person is often calmer than the
+    background (skin, a plain top before a bookshelf), so busyness alone would put widgets on them."""
+    w = 320
+    h = max(1, round(color.shape[0] * w / color.shape[1]))
+    small = cv2.resize(color, (w, h), interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    eq = cv2.equalizeHist(gray)
+    skin = cv2.inRange(cv2.cvtColor(small, cv2.COLOR_BGR2YCrCb), (0, 133, 77), (255, 173, 127)) > 0
+    # black and white or tinted
+    mono = skin.mean() < 0.02
+    cascade = lambda name: cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, name))
+    front, profile = cascade("haarcascade_frontalface_default.xml"), cascade("haarcascade_profileface.xml")
+    faces = []
+    # tilted heads too (posed photos)
+    for angle in (0, 22, -22, 45, -45):
+        rot = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1)
+        img = cv2.warpAffine(eq, rot, (w, h), borderMode=cv2.BORDER_REPLICATE) if angle else eq
+        back = cv2.invertAffineTransform(rot)
+        for casc, flip in [(front, False)] + ([(profile, False), (profile, True)] if abs(angle) < 30 else []):
+            found, votes = casc.detectMultiScale2(cv2.flip(img, 1) if flip else img, 1.15, 2, minSize=(18, 18))
+            for (x, y, fw, fh), n in zip(found, votes):
+                cx = w - x - fw / 2 if flip else x + fw / 2
+                cx, cy = back @ (cx, y + fh / 2, 1)
+                q = fw // 4
+                middle = skin[max(0, int(cy) - q):int(cy) + q, max(0, int(cx) - q):int(cx) + q]
+                # false faces (clouds, foliage, fabric) are rarely skin-coloured in the middle; in a picture with
+                # hardly any skin tones, a face must be clearly skin-coloured or one of the surest (tilted ones turn
+                # up more false faces)
+                skin_ok = middle.size and middle.mean() >= (0.6 if mono else 0.3)
+                if skin_ok or (mono and n >= (6 if abs(angle) < 30 else 7)):
+                    faces.append((cx, cy, fw))
+    mask = np.zeros((h, w), np.float32)
+    # the body below a face: shoulders and hair about four face widths wide, down to the bottom; weaker, so the
+    # face is avoided first
+    for cx, cy, fw in faces:
+        cv2.rectangle(mask, (int(cx - 2 * fw), int(cy + fw / 2)), (int(cx + 2 * fw), h), 0.6, -1)
+    near = np.zeros((h, w), np.uint8)
+    for cx, cy, fw in faces:
+        cv2.circle(near, (int(cx), int(cy)), int(3 * fw), 1, -1)
+    # arms and hands: skin around a face (posed hands at the cheek, raised arms)
+    mask[(near > 0) & skin] = 0.6
+    for cx, cy, fw in faces:
+        cv2.ellipse(mask, (int(cx), int(cy - fw / 10)), (int(fw * 0.9), int(fw * 1.1)), 0, 0, 360, 1.0, -1)
+    ok, sal = cv2.saliency.StaticSaliencySpectralResidual_create().computeSaliency(gray)
+    if ok:
+        sal = cv2.GaussianBlur(sal.astype(np.float32), (0, 0), 4)
+        # only the spots that stand out most, as a light cost: busyness already covers the rest
+        mask = np.maximum(mask, 0.25 * np.clip(2 * sal / max(float(sal.max()), 1e-6) - 1, 0, 1))
+    return cv2.GaussianBlur(mask, (0, 0), 3)
+
+
 def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, paddings=(200, 40, 0), stride=12,
-           seed=None, tolerance=0.05, margin=48):
+           seed=None, tolerance=0.05, margin=48, reserved=None):
     """Places several widgets on one wallpaper without overlap, in least (or most) busy free spots.
     widgets: [{"w","h","busiest"}], with "sizes": [[w, h], ...] to also pick one of those looks, "x","y" to keep
     that spot (only its colour is measured), "alone" to give it a spot of its own (the clock), "optional" if it
-    may be left out; avoid: [[x, y, w, h]] taken already (draggable widgets).
+    may be left out; avoid: [[x, y, w, h]] taken already (draggable widgets); reserved: {"top", "bottom", "left",
+    "right"} strips along the screen edges kept clear (the bar), `margin` counting from them.
+    Spots on the subject (people, see subject_mask()) cost extra, quiet or busy ones alike.
     The others are laid out together as one tidy group, the way the community presets
     (github.com/pctrade/end4-pCpresets) do it, instead of scattered over the screen (see compose()). A random one
     of the groups and spots about as quiet as the best one is taken, bigger looks more likely, so placing again
@@ -410,32 +467,42 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
     Returns, in input order, {"center_x", "center_y", "dominant_color"}, plus "look" (index into "sizes"), or
     {"drop": true} for an optional widget left out."""
     rng = random.Random(seed)
-    gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
     color = cv2.imread(image_path, cv2.IMREAD_COLOR)
-    if gray is None or color is None:
+    if color is None:
         raise FileNotFoundError(f"Image not found: {image_path}")
-    oh, ow = gray.shape
+    oh, ow = color.shape[:2]
     scale = max(screen_width / ow, screen_height / oh)
     size = (int(ow * scale), int(oh * scale))
-    gray = center_crop(cv2.resize(gray, size, interpolation=cv2.INTER_AREA), screen_width, screen_height)
     color = center_crop(cv2.resize(color, size, interpolation=cv2.INTER_AREA), screen_width, screen_height)
-    arr = gray.astype(np.float64)
+    subject = cv2.resize(subject_mask(color), (color.shape[1], color.shape[0]))
+    # the bar's strip is off limits: lay out in the rest of the screen as if it were all of it
+    top, bottom, left, right = (max(0, int((reserved or {}).get(k, 0))) for k in ("top", "bottom", "left", "right"))
+    color = color[top:color.shape[0] - bottom, left:color.shape[1] - right]
+    subject = subject[top:subject.shape[0] - bottom, left:subject.shape[1] - right]
+    arr = cv2.cvtColor(color, cv2.COLOR_BGR2GRAY).astype(np.float64)
     H, W = arr.shape
     ii = cv2.integral(arr, sdepth=cv2.CV_64F)
     ii2 = cv2.integral(arr ** 2, sdepth=cv2.CV_64F)
-    taken = [list(map(int, r)) for r in avoid]
+    si = cv2.integral(subject, sdepth=cv2.CV_64F)
+    taken = [[int(x) - left, int(y) - top, int(w), int(h)] for x, y, w, h in avoid]
     # "about as quiet as the best": within this share of the whole picture's busyness
     slack = tolerance * max(float(arr.var()), 1.0)
+    # covering the subject costs more than the busiest background: a widget over 10% of a face scores as if
+    # it were on a stretch as busy as the whole picture
+    subject_cost = 10 * max(float(arr.var()), 1.0)
     # a group covers more of the picture, so it gets more room: bigger looks and more layouts qualify
     group_slack = 2 * slack
     sizes = [[(max(1, min(int(sw), W)), max(1, min(int(sh), H))) for sw, sh in wd.get("sizes") or [(wd["w"], wd["h"])]]
              for wd in widgets]
 
+    def mean(t, X, Y, w, h):
+        return (t[Y + h, X + w] - t[Y, X + w] - t[Y + h, X] + t[Y, X]) / (w * h)
+
     def busyness(X, Y, w, h):
-        n = w * h
-        s = ii[Y + h, X + w] - ii[Y, X + w] - ii[Y + h, X] + ii[Y, X]
-        s2 = ii2[Y + h, X + w] - ii2[Y, X + w] - ii2[Y + h, X] + ii2[Y, X]
-        return s2 / n - (s / n) ** 2
+        return mean(ii2, X, Y, w, h) - mean(ii, X, Y, w, h) ** 2
+
+    def on_subject(X, Y, w, h):
+        return subject_cost * mean(si, X, Y, w, h)
 
     def free(X, Y, w, h):
         ok = np.ones(len(X), bool)
@@ -449,7 +516,7 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
                                                 np.arange(pad, W - w - pad + 1, stride), indexing="ij"))
         var = busyness(X, Y, w, h)
         ok = free(X, Y, w, h) if use_taken else np.ones(len(X), bool)
-        return (-var if busiest else var)[ok], X[ok], Y[ok]
+        return ((-var if busiest else var) + on_subject(X, Y, w, h))[ok], X[ok], Y[ok]
 
     def stack(dims, m, limit):
         """Offsets of rects `dims` stacked along axis m (1: down a column, 0: along a row) `gap` apart, another
@@ -528,7 +595,8 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
             var = np.array([busyness(X + dx, Y + dy, w, h) for dx, dy, w, h in rects])
             ok = np.logical_and.reduce([free(X + dx, Y + dy, w, h) for dx, dy, w, h in rects])
             if ok.any():
-                score = (-var.min(axis=0) if busiest else var.max(axis=0))[ok]
+                cover = np.max([on_subject(X + dx, Y + dy, w, h) for dx, dy, w, h in rects], axis=0)
+                score = ((-var.min(axis=0) if busiest else var.max(axis=0)) + cover)[ok]
                 out.append((score.min(), area, rects, looks, score, X[ok], Y[ok]))
         return out
 
@@ -538,7 +606,7 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
         w, h = sizes[i][look]
         taken.append([x, y, w, h])
         b, g, r = (int(v) for v in color[y:y + h, x:x + w].reshape(-1, 3).mean(axis=0))
-        out[i] = {"center_x": x + w // 2, "center_y": y + h // 2, "dominant_color": f"#{r:02x}{g:02x}{b:02x}"}
+        out[i] = {"center_x": left + x + w // 2, "center_y": top + y + h // 2, "dominant_color": f"#{r:02x}{g:02x}{b:02x}"}
         if "sizes" in widgets[i]:
             out[i]["look"] = look
 
@@ -546,7 +614,7 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
     for i, wd in enumerate(widgets):
         if "x" in wd:
             w, h = sizes[i][0]
-            put(i, max(0, min(int(wd["x"]), W - w)), max(0, min(int(wd["y"]), H - h)))
+            put(i, max(0, min(int(wd["x"]) - left, W - w)), max(0, min(int(wd["y"]) - top, H - h)))
     for busiest in (False, True):
         members = [i for i, wd in enumerate(widgets) if "x" not in wd and not wd.get("alone") and bool(wd.get("busiest")) == busiest]
         optional = [i for i in members if widgets[i].get("optional")]
@@ -650,6 +718,22 @@ def _layout_self_test():
         share.append(sum(w * h for *_, w, h in group[:3]) / (3 * 420 * 252))
     assert len(arrangements) >= 3, arrangements
     assert sum(share) / len(share) >= 0.5, share   # not mostly the smallest looks
+    # the bar's strip stays clear, `margin` below it for the group
+    for seed in range(5):
+        res = layout(path, 1920, 1080, widgets, [], seed=seed, reserved={"top": 45})
+        for r, wd in zip(res, widgets):
+            h = wd["sizes"][r.get("look", 0)][1] if "sizes" in wd else wd["h"]
+            assert r["center_y"] - h // 2 >= (45 if wd.get("alone") else 45 + 48), res
+    # the subject is avoided even when it is calmer than the rest: here a "person" on the plain half
+    global subject_mask
+    real = subject_mask
+    subject_mask = lambda color: np.pad(np.ones((180, 160), np.float32), ((0, 0), (160, 0)))
+    try:
+        for seed in range(5):
+            for r in layout(path, 1920, 1080, [{"w": 300, "h": 300}, {"w": 300, "h": 200}], [], seed=seed):
+                assert r["center_x"] + 150 <= 1000, r
+    finally:
+        subject_mask = real
     # optional widgets are left out when they'd go on the busy part: a calm pocket for two cards on the right
     img = np.random.default_rng(2).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
     img[300:860, 1430:1890] = 128
@@ -669,8 +753,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test-layout":
         _layout_self_test()
     elif len(sys.argv) > 1 and sys.argv[1] == "--layout":
-        # --layout <image> <screen_w> <screen_h> <json {"widgets": [...], "avoid": [...]}>
+        # --layout <image> <screen_w> <screen_h> <json {"widgets": [...], "avoid": [...], "reserved": {"top": px, ...}}>
         req = json.loads(sys.argv[5])
-        print(json.dumps(layout(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), req["widgets"], req.get("avoid", []))))
+        print(json.dumps(layout(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), req["widgets"], req.get("avoid", []),
+                                reserved=req.get("reserved"))))
     else:
         main()
