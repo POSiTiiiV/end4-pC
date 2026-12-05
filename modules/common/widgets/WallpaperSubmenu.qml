@@ -22,30 +22,44 @@ Item {
         width: root.width
         spacing: 8
 
-        RippleButton {
+        Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 40
-            colBackground: "transparent"
-            buttonRadius: Appearance.rounding.verylarge
-            colBackgroundHover: Appearance.colors.colLayer2
-            enabled: Config.options.background.wallpaperPath !== ""
-            onClicked: {
-                Kpopping.showInFolder(Config.options.background.wallpaperPath);   // file manager, file selected
-                GlobalStates.desktopMenuOpen = false;
+            implicitHeight: showInFolder.implicitHeight + 8
+            radius: Appearance.rounding.verylarge
+            color: Appearance.colors.colUiBackground
+
+            WindowGlass {
+                anchors.fill: parent
+                cardRadius: parent.radius
+                tint: parent.color
             }
-            contentItem: RowLayout {
-                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                spacing: 12
-                MaterialSymbol {
-                    text: "folder_open"
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: Appearance.colors.colOnLayer1
+
+            RippleButton {
+                id: showInFolder
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+                implicitHeight: 40
+                colBackground: "transparent"
+                buttonRadius: Appearance.rounding.verylarge
+                colBackgroundHover: Appearance.colors.colLayer2
+                enabled: Config.options.background.wallpaperPath !== ""
+                onClicked: {
+                    Kpopping.showInFolder(Config.options.background.wallpaperPath);   // file manager, file selected
+                    GlobalStates.desktopMenuOpen = false;
                 }
-                StyledText {
-                    Layout.fillWidth: true
-                    text: Translation.tr("Show wallpaper in folder")
-                    font.pixelSize: Appearance.font.pixelSize.normal
-                    color: Appearance.colors.colOnLayer1
+                contentItem: RowLayout {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    spacing: 12
+                    MaterialSymbol {
+                        text: "folder_open"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Translation.tr("Show wallpaper in folder")
+                        font.pixelSize: Appearance.font.pixelSize.normal
+                        color: Appearance.colors.colOnLayer1
+                    }
                 }
             }
         }
