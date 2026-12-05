@@ -571,12 +571,12 @@ def fetch_thumb(src):
     try:
         data = fetch("https://kpopping.com/_next/image", url=src, w=384, q=75)
         f.parent.mkdir(parents=True, exist_ok=True)
-        tmp = f.with_name(f.name + ".part")
+        tmp = f.with_name(f"{f.name}.{os.getpid()}.part")   # the picker's and the sidebar's bridges may both fetch it
         tmp.write_bytes(data)
         # older photos (kpopping.com/documents/...) get redirected to the full-size original,
         # up to several MB: shrink those, never cache them as they are
         if len(data) > THUMB_MAX:
-            small = f.with_name(f.name + ".small.jpg")
+            small = f.with_name(f"{f.name}.{os.getpid()}.small.jpg")
             run = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-vf", "scale=384:-2", "-q:v", "5", str(small)],
                                  capture_output=True, timeout=30)
             tmp.unlink(missing_ok=True)

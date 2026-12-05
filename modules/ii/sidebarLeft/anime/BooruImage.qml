@@ -69,7 +69,7 @@ Button {
             width: root.rowHeight * modelData.aspect_ratio
             height: root.rowHeight
             fillMode: Image.PreserveAspectFit
-            source: modelData.preview_url
+            source: modelData.preview_url || (Booru.kpopThumbs[modelData.file_url] ?? "")
 
             layer.enabled: true
             layer.effect: OpacityMask {

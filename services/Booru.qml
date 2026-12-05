@@ -48,7 +48,8 @@ Singleton {
     // kpopping: the wallpaper picker's bridge finds the idol/group and lists its posts' photos.
     // One process per request: stopping a finished one is asynchronous, and with a shared process its late
     // exit landed on the next request (infinite scroll starts it right away) and failed that page.
-    property var kpopRequest: null
+    property var kpopRequest: null   // the latest search; it stays running to cache its thumbnails
+    property var kpopThumbs: ({})    // photo src -> thumbnail URL, as the search's thumbnail pass caches them
     Component {
         id: kpopRequestComponent
         Process {
@@ -65,19 +66,22 @@ Singleton {
                 root.runningRequests--;
                 root.responses = [...root.responses, response];
                 response = null;
-                if (root.kpopRequest === req) root.kpopRequest = null;
                 root.responseFinished();
             }
-            function cancel() { // replaced by a newer search: no card, just stop
-                if (!response) return;
+            function cancel() { // replaced by a newer search: no card (if none yet), just stop
+                const pending = response;
                 response = null;
-                root.runningRequests--;
-                running = false;
+                running = false;   // also ends a finished search's thumbnail pass
+                if (pending) root.runningRequests--;
             }
             stdout: SplitParser {
                 onRead: line => {
+                    if (line.startsWith('{"thumb"')) { // after the result: a thumbnail now in the bridge's cache
+                        const t = JSON.parse(line);
+                        root.kpopThumbs = Object.assign({}, root.kpopThumbs, { [t.thumb]: t.url });
+                        return;
+                    }
                     if (!line.includes('"status"')) return; // progress lines
-                    req.running = false; // got the result: skip the thumbnails it would fetch next
                     let r;
                     try { r = JSON.parse(line); } catch (e) { return req.finish([], root.failMessage); }
                     if (r.status !== "ok") return req.finish([], r.message ?? root.failMessage);
@@ -107,7 +111,9 @@ Singleton {
                         "rating": "s",
                         "is_nsfw": false,
                         "md5": Qt.md5(p.src),
-                        "preview_url": p.src,
+                        // the bridge's cached 384 px thumbnail; uncached ones arrive in kpopThumbs (the originals
+                        // are up to several MB, and kpopping's resizer only answers the bridge)
+                        "preview_url": p.thumb ?? "",
                         "sample_url": p.src,
                         "file_url": p.src,
                         "file_ext": p.src.split('.').pop(),
