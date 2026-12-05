@@ -45,9 +45,7 @@ ShellRoot {
         }
         onUnlocked: action => {
             if (action === LockContext.ActionEnum.Unlock) {
-                // the Exec of /usr/share/wayland-sessions/hyprland.desktop; its startup chatter
-                // would print on the console between greeter and desktop, so it goes to a file
-                Greetd.launch(["sh", "-c", 'exec start-hyprland >"${XDG_RUNTIME_DIR:-/tmp}/start-hyprland.log" 2>&1'], ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"]);
+                Greetd.launch([Quickshell.shellPath("greeter/session.sh")], ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"]);
                 return;
             }
             if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession();

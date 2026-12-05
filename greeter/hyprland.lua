@@ -1,4 +1,7 @@
 -- Hyprland for the greetd login screen (started by start.sh): no binds, only the greeter.
+-- same as ~/.config/hypr/hyprland/general.lua; without it Hyprland picks its own (bigger) scale
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
 hl.config({
     input = {
         kb_layout = "us",
