@@ -68,7 +68,7 @@ Item {
         ConfigSwitch {
             Layout.fillWidth: true
             buttonIcon: "auto_awesome"
-            text: Translation.tr("Choose widgets per wallpaper")
+            text: Translation.tr("Auto-pick widgets") // Settings: "Choose widgets per wallpaper" (too long here)
             checked: Config.options.background.widgets.autoChoose
             onCheckedChanged: Config.options.background.widgets.autoChoose = checked
         }
