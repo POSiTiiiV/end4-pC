@@ -34,8 +34,9 @@ Item {
     readonly property bool onThisScreen: Config.options.background.screenList.length === 0
         || Config.options.background.screenList.includes(root.screen.name)
 
-    // Least/most busy widgets are placed together: biggest first, each in the best spot still free,
-    // keeping clear of draggable widgets (least_busy_region.py --layout).
+    // Widgets without a saved spot are placed together: biggest first, each in the best least/most busy spot
+    // still free, keeping clear of the others (least_busy_region.py --layout); then their spots are saved, so
+    // they stay put. Nothing else moves them: dragging one or resizing it leaves the others where they are.
     function requestLayout() {
         layoutTimer.restart();
     }
@@ -59,25 +60,40 @@ Item {
             WidgetPositions.setLook(WidgetPositions.currentWallpaper, widget.configEntryName, widget.look);
     }
     function savePosition(widget) {
+        delete root._placedOn[widget.configEntryName];
         WidgetPositions.set(WidgetPositions.currentWallpaper, root.screen.name, widget.configEntryName, [widget.x, widget.y]);
     }
+    // widget -> the picture its spot was auto-placed on since this wallpaper was set. The background can still
+    // show the previous picture for a moment (fitted copy, video thumbnail): such a spot is placed again.
+    property var _placedOn: ({})
     Connections {
         target: WidgetPositions
         function onPositionsChanged() { root.requestLayout(); }   // e.g. reset
-        function onCurrentWallpaperChanged() { root.requestLayout(); }
+        function onReadyChanged() { root.requestLayout(); }
+        function onCurrentWallpaperChanged() {
+            root._placedOn = {};
+            root.requestLayout();
+        }
     }
     function _layout() {
+        // before both have loaded, the defaults would be saved as this wallpaper's choice
+        if (!Config.ready || !WidgetPositions.ready)
+            return;
+        const wallpaper = WidgetPositions.currentWallpaper;
         const all = [];
         for (let i = 0; i < widgetRepeater.count; i++) {
             const w = widgetRepeater.itemAt(i)?.item;
             if (w && "placer" in w)
                 all.push(w);
         }
-        // widgets you had switched on for this wallpaper
-        const on = WidgetPositions.getEnabled(WidgetPositions.currentWallpaper) ?? {};
+        // widgets you had switched on for this wallpaper; the first time it's shown, the current choice is
+        // saved for it, so coming back after changing them on another wallpaper restores it
+        const on = WidgetPositions.getEnabled(wallpaper);
+        if (!on)
+            root.saveEnabled();
         let toggled = false;
         root._restoring = true;
-        for (const key in on) {
+        for (const key in on ?? {}) {
             const entry = Config.options.background.widgets[key];
             if (entry && entry.enable !== on[key]) {
                 entry.enable = on[key];
@@ -89,45 +105,48 @@ Item {
             root.requestLayout();
             return;
         }
-        // sizes/orientations you picked on this wallpaper; lay out again once the widgets have resized
+        // sizes/orientations you picked on this wallpaper (the current look is saved for it where it has none);
+        // lay out again once the widgets have resized
         let restyled = false;
         for (const w of all) {
-            const look = WidgetPositions.getLook(WidgetPositions.currentWallpaper, w.configEntryName) ?? {};
+            const look = WidgetPositions.getLook(wallpaper, w.configEntryName) ?? {};
             for (const k of w.lookKeys) {
                 if (look[k] !== undefined && w.configEntry[k] !== look[k]) {
                     w.configEntry[k] = look[k];
                     restyled = true;
                 }
             }
+            root.saveLook(w);
         }
         if (restyled) {
             root.requestLayout();
             return;
         }
-        // spots you dragged widgets to on this wallpaper
-        for (const w of all) {
-            if (w.placementStrategy === "free")
-                continue;
-            const xy = WidgetPositions.get(WidgetPositions.currentWallpaper, root.screen.name, w.configEntryName);
-            if (xy) {
-                w.movedByHand = true;
+        // saved spots, kept within the screen
+        const placed = all.filter(w => w.placementStrategy !== "free");
+        for (const w of placed) {
+            const xy = WidgetPositions.get(wallpaper, root.screen.name, w.configEntryName);
+            const stale = root._placedOn[w.configEntryName] !== undefined && root._placedOn[w.configEntryName] !== w.wallpaperPath;
+            w.movedByHand = !!xy && !stale;
+            if (w.movedByHand) {
                 w.targetX = Math.max(0, Math.min(xy[0], w.scaledScreenWidth - w.width));
                 w.targetY = Math.max(0, Math.min(xy[1], w.scaledScreenHeight - w.height));
-            } else if (w.movedByHand) {
-                w.movedByHand = false;   // forgotten (reset): auto again
             }
         }
-        const auto = all.filter(w => w.placementStrategy !== "free" && !w.movedByHand);
-        const path = auto[0]?.wallpaperPath ?? "";
-        if (!auto.length || !path)
+        const path = placed[0]?.wallpaperPath ?? "";
+        if (!placed.length || !path)
             return;
+        // widgets with a spot go along too (x, y), to get the wallpaper's colour under them
         const box = w => [Math.round(w.x), Math.round(w.y), Math.round(w.width), Math.round(w.height)];
-        layoutProc.targets = auto;
+        layoutProc.targets = placed;
+        layoutProc.wallpaper = wallpaper;
+        layoutProc.image = path;
         layoutProc.command = [Quickshell.shellPath("scripts/images/least-busy-region-venv.sh"), "--layout", path,
             String(Math.round(root.screen.width)), String(Math.round(root.screen.height)),
             JSON.stringify({
-                widgets: auto.map(w => ({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy" })),
-                avoid: all.filter(w => !auto.includes(w)).map(box)
+                widgets: placed.map(w => Object.assign({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy" },
+                    w.movedByHand ? { x: Math.round(w.targetX), y: Math.round(w.targetY) } : {})),
+                avoid: all.filter(w => !placed.includes(w)).map(box)
             })];
         layoutProc.running = false;
         layoutProc.running = true;
@@ -135,6 +154,8 @@ Item {
     Process {
         id: layoutProc
         property var targets: []
+        property string wallpaper: ""
+        property string image: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 let res = [];
@@ -143,13 +164,19 @@ Item {
                 } catch (e) {
                     return;
                 }
+                if (layoutProc.wallpaper !== WidgetPositions.currentWallpaper)
+                    return;   // the wallpaper changed meanwhile: a new layout is on its way
                 layoutProc.targets.forEach((w, i) => {
                     const r = res[i];
-                    if (!r || !w || w.placementStrategy === "free" || w.movedByHand)
+                    if (!r || !w || w.placementStrategy === "free")
                         return;
                     w.dominantColor = r.dominant_color;
+                    if (w.movedByHand)
+                        return;
                     w.targetX = r.center_x * w.wallpaperScale - w.width / 2;
                     w.targetY = r.center_y * w.wallpaperScale - w.height / 2;
+                    WidgetPositions.set(layoutProc.wallpaper, root.screen.name, w.configEntryName, [w.targetX, w.targetY]);
+                    root._placedOn[w.configEntryName] = layoutProc.image;
                 });
             }
         }

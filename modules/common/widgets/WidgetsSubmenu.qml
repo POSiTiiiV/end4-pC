@@ -65,6 +65,34 @@ Item {
             onValueChanged: Config.options.background.widgets.blurRadius = value
         }
 
+        // Widgets stay where they are; this places them anew on the current wallpaper (and saves that).
+        RippleButton {
+            Layout.fillWidth: true
+            implicitHeight: 40
+            colBackground: "transparent"
+            buttonRadius: Appearance.rounding.verylarge
+            colBackgroundHover: Appearance.colors.colLayer2
+            onClicked: {
+                WidgetPositions.reset();
+                GlobalStates.desktopMenuOpen = false;
+            }
+            contentItem: RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 12
+                MaterialSymbol {
+                    text: "auto_awesome_mosaic"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: Appearance.colors.colOnLayer1
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Translation.tr("Rearrange widgets")
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colOnLayer1
+                }
+            }
+        }
+
         Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: 4

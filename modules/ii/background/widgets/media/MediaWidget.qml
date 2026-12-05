@@ -83,7 +83,7 @@ AbstractBackgroundWidget {
     }
 
     property bool downloaded: false
-    property bool showLyrics: false
+    readonly property bool showLyrics: root.configEntry.showLyrics
 
     property string displayedArtFilePath: {
         if (!root.artUrl || root.artUrl.length === 0) return ""
@@ -662,7 +662,7 @@ AbstractBackgroundWidget {
                                         : "transparent"
                                     colBackgroundHover: Appearance.colors.colPrimaryContainerHover
                                     colRipple: Appearance.colors.colPrimaryContainerActive
-                                    downAction: () => { root.showLyrics = !root.showLyrics }
+                                    downAction: () => { root.configEntry.showLyrics = !root.showLyrics }
 
                                     MaterialSymbol {
                                         anchors.centerIn: parent
@@ -904,7 +904,10 @@ AbstractBackgroundWidget {
             currentWidth: root.widgetWidth
             resizeMode: "diagonal"
             onResizedXY: (dx, dy, startWidth) => { root.sizeMode = root.modeForDrag(dx, dy, startWidth) }
-            onResizeFinished: { root.configEntry.sizeMode = root.sizeMode }
+            onResizeFinished: {
+                root.configEntry.sizeMode = root.sizeMode
+                root.sizeMode = Qt.binding(() => root.configEntry.sizeMode ?? "1x3")   // follow the config again (per-wallpaper restore)
+            }
         }
     }
 }

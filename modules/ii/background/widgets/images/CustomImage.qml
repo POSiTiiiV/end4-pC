@@ -126,6 +126,7 @@ AbstractBackgroundWidget {
             }
             onResizeFinished: {
                 Config.options.background.widgets.customImage.size = root.widgetSize
+                root.widgetSize = Qt.binding(() => Config.options.background.widgets.customImage.size ?? 200)   // follow the config again (per-wallpaper restore)
             }
         }
     }

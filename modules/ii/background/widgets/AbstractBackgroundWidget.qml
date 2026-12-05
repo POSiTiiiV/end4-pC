@@ -49,7 +49,7 @@ AbstractWidget {
     }
 
     // An auto-placed widget you drag keeps that spot, remembered for this wallpaper (WidgetPositions);
-    // the others are auto-placed around it.
+    // the others stay where they are.
     property bool movedByHand: false
     function commitPosition() {
         if (root.placer && root.placementStrategy !== "free") {
@@ -71,15 +71,12 @@ AbstractWidget {
         root.restoreXYBinding();
     }
 
-    onReleased: {
-        root.commitPosition();
-        root.placer?.requestLayout();   // auto-placed widgets make room around where this one was dropped
-    }
+    onReleased: root.commitPosition()
 
     // Set by WidgetsLoader: places all auto-placed widgets of a screen together, so they don't overlap.
     property var placer: null
     // size/orientation options this widget has; a change is remembered for the wallpaper (WidgetPositions)
-    readonly property var lookKeys: ["sizeMode", "vertical", "expanded", "size"].filter(k => configEntry[k] !== undefined)
+    readonly property var lookKeys: ["sizeMode", "vertical", "expanded", "size", "showLyrics"].filter(k => configEntry[k] !== undefined)
     readonly property var look: {
         const o = {};
         for (const k of lookKeys)

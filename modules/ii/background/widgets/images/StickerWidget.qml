@@ -118,6 +118,7 @@ AbstractBackgroundWidget {
             }
             onResizeFinished: {
                 Config.options.background.widgets.sticker.size = root.widgetSize
+                root.widgetSize = Qt.binding(() => Config.options.background.widgets.sticker.size ?? 200)   // follow the config again (per-wallpaper restore)
             }
             onRotated: (newAngle) => {
                 root.widgetRotation = newAngle

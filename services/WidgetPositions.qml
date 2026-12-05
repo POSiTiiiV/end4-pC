@@ -6,11 +6,13 @@ import Quickshell
 import Quickshell.Io
 
 /**
- * Where you dragged auto-placed desktop widgets, per wallpaper and screen (widget_positions.json):
+ * Where the auto-placed desktop widgets sit, per wallpaper and screen (widget_positions.json):
  * { "<wallpaper>": { "<screen>": { "<widget>": [x, y] }, "_look": { "<widget>": { sizeMode, vertical, ... } },
  *   "_enabled": { "<widget>": true|false } } }.
- * WidgetsLoader puts them back when that wallpaper is set again; the other widgets are auto-placed around
- * them. The look (size, orientation) is per wallpaper, not per screen, since the config is shared.
+ * WidgetsLoader puts them back when that wallpaper is set again. Only widgets without a spot are auto-placed
+ * (around the others), and their spot is saved then, so nothing moves on its own; reset() ("Rearrange
+ * widgets") forgets the spots. The look (size, orientation) is per wallpaper, not per screen, since the
+ * config is shared.
  */
 Singleton {
     id: root
@@ -75,13 +77,16 @@ Singleton {
         root._save(next);
     }
 
-    // Forget every dragged widget on this wallpaper: they all go back to auto placement.
+    // Forget every widget spot on this wallpaper (not its look or widget choice): they are all auto-placed again.
     function reset(wallpaper) {
         wallpaper = wallpaper || root.currentWallpaper;
         if (!root.positions[wallpaper])
             return;
         const next = Object.assign({}, root.positions);
-        delete next[wallpaper];
+        next[wallpaper] = {};
+        for (const k in root.positions[wallpaper])
+            if (k.startsWith("_"))   // _look, _enabled; the rest are screens
+                next[wallpaper][k] = root.positions[wallpaper][k];
         root._save(next);
     }
 
@@ -92,7 +97,10 @@ Singleton {
         if (!root.ready)
             return;
         root.positions = next;
-        file.setText(JSON.stringify(next, null, 2));
+        Qt.callLater(root._write);   // one write for all the saves of a layout pass
+    }
+    function _write() {
+        file.setText(JSON.stringify(root.positions, null, 2));
     }
 
     FileView {

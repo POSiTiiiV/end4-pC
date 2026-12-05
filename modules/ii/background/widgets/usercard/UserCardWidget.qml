@@ -730,6 +730,7 @@ AbstractBackgroundWidget {
             onResizedXY: (dx, dy, startWidth) => { root.sizeMode = root.modeForDrag(dx, dy, startWidth) }
             onResizeFinished: {
                 root.configEntry.sizeMode = root.sizeMode
+                root.sizeMode = Qt.binding(() => root.configEntry.sizeMode ?? "2x2")   // follow the config again (per-wallpaper restore)
             }
         }
     }

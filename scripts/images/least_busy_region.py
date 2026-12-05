@@ -396,7 +396,8 @@ def main():
 
 def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, paddings=(200, 40, 0), stride=10):
     """Places several widgets on one wallpaper without overlap: biggest first, each in the least (or most)
-    busy free spot. widgets: [{"w","h","busiest"}]; avoid: [[x, y, w, h]] taken already (draggable widgets).
+    busy free spot. widgets: [{"w","h","busiest"}], or with "x","y" to keep that spot (only its colour is
+    measured); avoid: [[x, y, w, h]] taken already (draggable widgets).
     Returns, in input order, {"center_x", "center_y", "dominant_color"}."""
     gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
     color = cv2.imread(image_path, cv2.IMREAD_COLOR)
@@ -433,14 +434,18 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
         return pick
 
     out = [None] * len(widgets)
-    for i in sorted(range(len(widgets)), key=lambda i: -widgets[i]["w"] * widgets[i]["h"]):
+    # kept spots first, so the others are placed around them
+    for i in sorted(range(len(widgets)), key=lambda i: ("x" not in widgets[i], -widgets[i]["w"] * widgets[i]["h"])):
         w = max(1, min(int(widgets[i]["w"]), W))
         h = max(1, min(int(widgets[i]["h"]), H))
         busiest = bool(widgets[i].get("busiest"))
-        # roomy margins first; tighter ones if the screen is getting full; overlap only as a last resort
-        pick = next((p for pad in paddings for p in [best(w, h, busiest, pad, True)] if p), None) \
-            or best(w, h, busiest, 0, False) or (0, 0)
-        x, y = pick
+        if "x" in widgets[i]:
+            x = max(0, min(int(widgets[i]["x"]), W - w))
+            y = max(0, min(int(widgets[i]["y"]), H - h))
+        else:
+            # roomy margins first; tighter ones if the screen is getting full; overlap only as a last resort
+            x, y = next((p for pad in paddings for p in [best(w, h, busiest, pad, True)] if p), None) \
+                or best(w, h, busiest, 0, False) or (0, 0)
         taken.append([x, y, w, h])
         b, g, r = (int(v) for v in color[y:y + h, x:x + w].reshape(-1, 3).mean(axis=0))
         out[i] = {"center_x": x + w // 2, "center_y": y + h // 2, "dominant_color": f"#{r:02x}{g:02x}{b:02x}"}
@@ -462,6 +467,10 @@ def _layout_self_test():
             assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (a, b)
     assert rects[0][0] >= 960 and rects[1][0] >= 960, rects   # quiet widgets on the plain half
     assert rects[2][0] + rects[2][2] <= 960, rects            # busiest one on the noisy half
+    kept = layout(path, 1920, 1080, [{"w": 300, "h": 300}, {"w": 200, "h": 200, "x": 1600, "y": 50}], [])
+    assert (kept[1]["center_x"], kept[1]["center_y"]) == (1700, 150), kept   # a kept spot stays put
+    a, b = (kept[0]["center_x"] - 150, kept[0]["center_y"] - 150, 300, 300), (1600, 50, 200, 200)
+    assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], kept
     print("layout self-test ok")
 
 

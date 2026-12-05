@@ -381,7 +381,10 @@ AbstractBackgroundWidget {
                 locked: Config.options.background.widgetsLocked || root.showingSettings
                 currentWidth: root.widgetWidth
                 onResizedXY: (dx, dy, startWidth) => { root.sizeMode = root.modeForWidth(startWidth + dx) }
-                onResizeFinished: { root.configEntry.sizeMode = root.sizeMode }
+                onResizeFinished: {
+                    root.configEntry.sizeMode = root.sizeMode
+                    root.sizeMode = Qt.binding(() => root.configEntry.sizeMode ?? "2x2")   // follow the config again (per-wallpaper restore)
+                }
             }
         }
     }
