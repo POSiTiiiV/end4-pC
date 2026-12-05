@@ -41,11 +41,9 @@ for d in "$repo" "$home/.config/illogical-impulse" "$home/.local/state/quickshel
     [ -d "$d" ] && setfacl -R -m u:greeter:rX,d:u:greeter:rX "$d"
 done
 
-# Silent boot: plymouth keeps its splash until the greeter takes the screen (instead of
-# dropping to the text console first), and "quiet" keeps kernel/systemd messages off it.
-install -d /etc/systemd/system/plymouth-quit.service.d
-printf '[Service]\nExecStart=\nExecStart=-/usr/bin/plymouth quit --retain-splash\n' \
-    > /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
+# Silent boot: "quiet" keeps kernel/systemd messages off the console.
+# (plymouth quit --retain-splash was tried: the greeter then stayed on a black screen.)
+rm -f /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
 if ! grep -q "^GRUB_CMDLINE_LINUX_DEFAULT=.*\bquiet\b" /etc/default/grub; then
     sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=\(['\"]\)/&quiet /" /etc/default/grub
     grub-mkconfig -o /boot/grub/grub.cfg
