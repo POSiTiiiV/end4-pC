@@ -15,21 +15,8 @@ import Quickshell.Services.Mpris
 
 Item {
     id: root
-    // Show all available MPRIS players.
-    property var availablePlayers: Mpris.players.values
-
-    // Optional: Hide Chromium's built-in MPRIS instances
-    // if they appear as duplicate players.
-    // To enable this filter, comment out the property above
-    // and uncomment the block below.
-
-    // property var availablePlayers: Mpris.players.values.filter(p => {
-    //     const service = (p.dbusName ?? "").toLowerCase()
-    //     return !service.includes("org.mpris.mediaplayer2.chromium.instance")
-    // })
-
-    // Currently selected player
-    property var player: availablePlayers[root.currentPlayerIndex] ?? availablePlayers[0]
+    property var availablePlayers: Array.from(MprisController.players)
+    property var player: MprisController.activePlayer
     property var artUrl: player?.trackArtUrl ?? ""
     property string artDownloadLocation: Directories.coverArt
     property bool showLyrics: Config.options.sidebar.media.showLyrics ?? true
@@ -47,7 +34,6 @@ Item {
     property real maxVisualizerValue: 1000
     property int visualizerSmoothing: 2
     property real radius
-    property int currentPlayerIndex: 0
     property bool blurredBackground: Config.options.sidebar.media.blurredBackground ?? false
     property bool shapeArt: Config.options.sidebar.media.shapeArt ?? false
     readonly property var artShapeOptions: ["Circle", "Square", "Pill", "Bun", "Cookie12Sided", "Clover4Leaf", "Heart", "Slanted", "Arch", "Arrow", "SemiCircle", "Oval", "Triangle", "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny", "VerySunny", "Cookie4Sided", "Cookie6Sided", "Cookie7Sided", "Cookie9Sided", "Ghostish", "Clover8Leaf", "Burst", "SoftBurst", "Boom", "SoftBoom", "Flower", "Puffy", "PuffyDiamond"]
@@ -664,17 +650,14 @@ Item {
             // ── Player selector ──
             StyledComboBox {
                 id: playerSelector
-                visible: Mpris.players.values.length > 1
+                visible: root.availablePlayers.length > 1
                 Layout.fillWidth: true
                 Layout.topMargin: 12
                 model: root.availablePlayers.map(p =>
                      p.identity ?? p.desktopEntry ?? "Unknown"
                 )
-               currentIndex: root.currentPlayerIndex
-
-    onActivated: index => {
-        root.currentPlayerIndex = index
-                }
+                currentIndex: root.availablePlayers.indexOf(root.player)
+                onActivated: index => MprisController.setActivePlayer(root.availablePlayers[index])
             }
         }
     }

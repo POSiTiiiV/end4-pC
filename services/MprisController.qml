@@ -31,8 +31,7 @@ Singleton {
 		return null;
 	}
 
-	property MprisPlayer manualPlayer: null;
-	property MprisPlayer activePlayer: manualPlayer ?? preferredPlayer ?? trackedPlayer ?? Mpris.players.values[0] ?? null;
+	property MprisPlayer activePlayer: preferredPlayer ?? trackedPlayer;
 	signal trackChanged(reverse: bool);
 
 	property bool __reverse: false;
@@ -55,7 +54,9 @@ Singleton {
             !(player.dbusName?.endsWith('.mpd') && !player.dbusName.endsWith('MediaPlayer2.mpd')));
     }
 
-	// Original stuff from fox below
+	// When each player last started playing (by D-Bus name), so the newest one wins
+	property var startedAt: ({});
+
 	Instantiator {
 		model: Mpris.players;
 
@@ -63,31 +64,27 @@ Singleton {
 			required property MprisPlayer modelData;
 			target: modelData;
 
-			Component.onCompleted: {
-				if (root.trackedPlayer == null || modelData.isPlaying) {
-					root.trackedPlayer = modelData;
-				}
-			}
+			Component.onCompleted: onIsPlayingChanged()
 
-			Component.onDestruction: {
-				if (root.trackedPlayer == null || !root.trackedPlayer.isPlaying) {
-					for (const player of Mpris.players.values) {
-						if (player.isPlaying) {
-							root.trackedPlayer = player;
-							break;
-						}
-					}
-
-					if (trackedPlayer == null && Mpris.players.values.length != 0) {
-						trackedPlayer = Mpris.players.values[0];
-					}
-				}
-			}
-
-			function onPlaybackStateChanged() {
-				if (root.trackedPlayer !== modelData) root.trackedPlayer = modelData;
+			function onIsPlayingChanged() {
+				if (modelData.isPlaying) root.startedAt[modelData.dbusName] = Date.now();
+				root.retrack();
 			}
 		}
+	}
+
+	onPlayersChanged: retrack();
+
+	// The newest playing player; with none playing, keep the last one used (paused) instead of jumping
+	// to the first in the list. The YouTube wallpaper (kpopping) only counts when there's nothing else.
+	function retrack(): void {
+		const all = Array.from(root.players);
+		const others = all.filter(p => p.dbusName !== "org.mpris.MediaPlayer2.kpopping");
+		const pool = others.length > 0 ? others : all;
+		const newest = list => list.reduce((a, b) => (root.startedAt[b.dbusName] ?? 0) > (root.startedAt[a.dbusName] ?? 0) ? b : a, list[0] ?? null);
+		const playing = pool.filter(p => p.isPlaying);
+		if (playing.length > 0) root.trackedPlayer = newest(playing);
+		else if (!pool.includes(root.trackedPlayer)) root.trackedPlayer = newest(pool);
 	}
 
 	Connections {
@@ -165,7 +162,7 @@ Singleton {
 	}
 
 	function setActivePlayer(player: MprisPlayer) {
-		const targetPlayer = player ?? Mpris.players[0];
+		const targetPlayer = player ?? root.players[0] ?? null;
 		console.log(`[Mpris] Active player ${targetPlayer} << ${activePlayer}`)
 
 		if (targetPlayer && this.activePlayer) {
@@ -189,6 +186,10 @@ Singleton {
 
 		function playPause(): void { root.togglePlaying(); }
 		function previous(): void { root.previous(); }
-		function next(): void { root.next(); }
+		// Like upstream's media-key command: skip to the end when the player has no next (browser videos)
+		function next(): void {
+			if (root.canGoNext) root.next();
+			else if (root.activePlayer?.canSeek) root.activePlayer.position = root.activePlayer.length;
+		}
 	}
 }
