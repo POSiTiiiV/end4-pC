@@ -681,6 +681,39 @@ ContentPage {
                     },
                 ]
             }
+
+            // off: each wallpaper keeps exactly the widgets you switched on for it
+            ConfigSwitch {
+                buttonIcon: "auto_awesome"
+                text: Translation.tr("Choose widgets per wallpaper")
+                checked: Config.options.background.widgets.autoChoose
+                onCheckedChanged: Config.options.background.widgets.autoChoose = checked
+                StyledToolTip {
+                    text: Translation.tr("On a new wallpaper and on Rearrange, shows a few of the widgets you use, as many as fit the picture's quiet parts")
+                }
+            }
+            ContentSubsection {
+                visible: Config.options.background.widgets.autoChoose
+                title: Translation.tr("Always show")
+                tooltip: Translation.tr("Shown on every wallpaper, whichever widgets are chosen")
+
+                GroupedList {
+                    ColumnLayout {
+                        spacing: 0
+                        Repeater {
+                            model: DesktopWidgets.catalog.filter(w => DesktopWidgets.placementKeys.includes(w.key))
+                            delegate: ConfigSwitch {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                buttonIcon: modelData.icon
+                                text: modelData.name
+                                checked: DesktopWidgets.isPinned(modelData.key)
+                                onCheckedChanged: DesktopWidgets.setPinned(modelData.key, checked)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         ContentSection {

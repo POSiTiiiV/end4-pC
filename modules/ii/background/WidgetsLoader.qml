@@ -34,11 +34,12 @@ Item {
     readonly property bool onThisScreen: Config.options.background.screenList.length === 0
         || Config.options.background.screenList.includes(root.screen.name)
 
-    // Widgets without a saved spot are placed together: biggest first, each in a good least/most busy spot
-    // still free (a random one of the good ones), keeping clear of the others (least_busy_region.py --layout);
-    // then their spots are saved, so they stay put. Nothing else moves them: dragging one or resizing it
-    // leaves the others where they are. Widgets without a saved look on this wallpaper (new wallpaper,
-    // Rearrange, just switched on) also get a size/orientation that fits there (lookOptions), saved too.
+    // Widgets without a saved spot are placed together as one aligned group (a column, two columns or a row,
+    // like the community presets) on a least/most busy stretch still free, the clock on its own; a random one
+    // of the good arrangements (least_busy_region.py --layout). Then their spots are saved, so they stay put.
+    // Nothing else moves them: dragging one or resizing it leaves the others where they are. Widgets without a
+    // saved look on this wallpaper (new wallpaper, Rearrange, just switched on) also get a size/orientation that
+    // fits there (lookOptions), saved too.
     function requestLayout() {
         layoutTimer.restart();
     }
@@ -70,6 +71,35 @@ Item {
     property var _placedOn: ({})
     // widgets that had no saved look on this wallpaper: placing them picks their look too
     property var _freshLook: ({})
+    // widgets switched on by autoChoice() and not placed yet: the placer may leave them out (switch them off)
+    property var _optional: ({})
+    // "Choose widgets per wallpaper" on a wallpaper without a widget choice (new, or Rearrange): the pinned
+    // widgets plus 3-5 in all (like most presets) of the others you have used, i.e. switched on on some
+    // wallpaper, so it never brings up a widget you never wanted. The visualizer is left as it is.
+    function autoChoice() {
+        const used = new Set();
+        for (const wallpaper in WidgetPositions.positions) {
+            const on = WidgetPositions.positions[wallpaper]._enabled ?? {};
+            for (const k in on)
+                if (on[k])
+                    used.add(k);
+        }
+        const keys = DesktopWidgets.placementKeys;
+        const pool = keys.filter(k => (used.has(k) || DesktopWidgets.isEnabled(k)) && !DesktopWidgets.isPinned(k));
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const picked = pool.slice(0, Math.max(0, 3 + Math.floor(Math.random() * 3) - DesktopWidgets.pinned.length));
+        root._optional = {};
+        const on = {};
+        for (const k of keys) {
+            on[k] = DesktopWidgets.isPinned(k) || picked.includes(k);
+            if (picked.includes(k))
+                root._optional[k] = true;
+        }
+        return on;
+    }
     Connections {
         target: WidgetPositions
         function onPositionsChanged() { root.requestLayout(); }   // e.g. reset
@@ -77,6 +107,7 @@ Item {
         function onCurrentWallpaperChanged() {
             root._placedOn = {};
             root._freshLook = {};
+            root._optional = {};
             root.requestLayout();
         }
     }
@@ -91,21 +122,25 @@ Item {
             if (w && "placer" in w)
                 all.push(w);
         }
-        // widgets you had switched on for this wallpaper; the first time it's shown, the current choice is
-        // saved for it, so coming back after changing them on another wallpaper restores it
-        const on = WidgetPositions.getEnabled(wallpaper);
-        if (!on)
-            root.saveEnabled();
+        // widgets you had switched on for this wallpaper; the first time it's shown, the current choice (or with
+        // "Choose widgets per wallpaper", autoChoice()) is saved for it, so coming back after changing them
+        // on another wallpaper restores it. Pinned widgets are on whatever was saved, while that setting is on.
+        const auto = Config.options.background.widgets.autoChoose;
+        const saved = WidgetPositions.getEnabled(wallpaper);
+        const on = saved ?? (auto ? root.autoChoice() : null);
         let toggled = false;
         root._restoring = true;
-        for (const key in on ?? {}) {
+        for (const key of Object.keys(on ?? {}).concat(auto && on ? DesktopWidgets.pinned : [])) {
             const entry = Config.options.background.widgets[key];
-            if (entry && entry.enable !== on[key]) {
-                entry.enable = on[key];
+            const value = !!on[key] || (auto && DesktopWidgets.isPinned(key));
+            if (entry && entry.enable !== value) {
+                entry.enable = value;
                 toggled = true;
             }
         }
         root._restoring = false;
+        if (!saved)
+            root.saveEnabled();
         if (toggled) {
             root.requestLayout();
             return;
@@ -156,7 +191,8 @@ Item {
         layoutProc.command = [Quickshell.shellPath("scripts/images/least-busy-region-venv.sh"), "--layout", path,
             String(Math.round(root.screen.width)), String(Math.round(root.screen.height)),
             JSON.stringify({
-                widgets: placed.map((w, i) => Object.assign({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy" },
+                widgets: placed.map((w, i) => Object.assign({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy",
+                        alone: w.configEntryName === "clock", optional: !w.movedByHand && !!root._optional[w.configEntryName] },
                     w.movedByHand ? { x: Math.round(w.targetX), y: Math.round(w.targetY) } : {},
                     options[i].length ? { sizes: options[i].map(o => [Math.round(o.w), Math.round(o.h)]) } : {})),
                 avoid: all.filter(w => !placed.includes(w)).map(box)
@@ -184,6 +220,11 @@ Item {
                     const r = res[i];
                     if (!r || !w || w.placementStrategy === "free")
                         return;
+                    delete root._optional[w.configEntryName];
+                    if (r.drop) {
+                        w.configEntry.enable = false;   // doesn't fit this wallpaper; saved as its choice
+                        return;
+                    }
                     w.dominantColor = r.dominant_color;
                     if (w.movedByHand)
                         return;

@@ -42,6 +42,22 @@ Singleton {
             Config.options.background.widgets[k].placementStrategy = value;
     }
 
+    // with "Choose widgets per wallpaper" (autoChoose): always on, whichever others are chosen
+    readonly property var pinned: Array.from(Config.options.background.widgets.pinned)
+    function isPinned(key) {
+        return pinned.includes(key);
+    }
+    function setPinned(key, value) {
+        if (isPinned(key) === value)
+            return;
+        const next = pinned.filter(k => k !== key);
+        if (value) {
+            next.push(key);
+            setEnabled(key, true);
+        }
+        Config.options.background.widgets.pinned = next;
+    }
+
     function isEnabled(key) {
         return Config.options.background.widgets[key].enable;
     }

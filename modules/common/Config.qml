@@ -290,6 +290,8 @@ Singleton {
                     }
                     property bool shadow: true
                     property list<string> menuHidden: []
+                    property bool autoChoose: false   // pick which widgets show on each new wallpaper (WidgetsLoader)
+                    property list<string> pinned: []   // with autoChoose: always shown
                     property JsonObject clock: JsonObject {
                         property bool enable: true
                         property bool showOnlyWhenLocked: false

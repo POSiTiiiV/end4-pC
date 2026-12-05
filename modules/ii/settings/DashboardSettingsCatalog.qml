@@ -507,7 +507,8 @@ QtObject {
         {
             page: Translation.tr("Desktop"), title: Translation.tr("Desktop widgets"), icon: "widgets", cards: [
                 { type: "widgets", key: "desktop:Widgets", title: Translation.tr("Desktop widgets"), icon: "widgets", kw: "widgets desktop menu star favorite clock weather calendar media resources todo notes timers sticker visualizer" },
-                { type: "select", key: "desktop:Widget placement", title: Translation.tr("Placement"), icon: "auto_awesome_mosaic", kw: "widgets placement position least busy most busy draggable all" }
+                { type: "select", key: "desktop:Widget placement", title: Translation.tr("Placement"), icon: "auto_awesome_mosaic", kw: "widgets placement position least busy most busy draggable all" },
+                { type: "toggle", key: "desktop:Choose widgets per wallpaper", title: Translation.tr("Choose per wallpaper"), icon: "auto_awesome", kw: "widgets automatic auto choose add remove per wallpaper pick" }
             ]
         },
         {

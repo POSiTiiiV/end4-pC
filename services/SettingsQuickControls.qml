@@ -176,6 +176,7 @@ Singleton {
             { displayName: Translation.tr("Least busy"), icon: "category", value: "leastBusy" },
             { displayName: Translation.tr("Most busy"), icon: "shapes", value: "mostBusy" }
         ]),
+        "desktop:Choose widgets per wallpaper": root.optionSwitch("background.widgets.autoChoose"),
         "desktop:Lock widget positions": root.optionSwitch("background.widgetsLocked"),
         "desktop:Widget shadows": root.optionSwitch("background.widgets.shadow"),
         "desktop:Blur behind widgets": root.optionSwitch("background.widgets.blurWidgets"),

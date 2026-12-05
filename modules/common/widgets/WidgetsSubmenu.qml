@@ -65,8 +65,16 @@ Item {
             onValueChanged: Config.options.background.widgets.blurRadius = value
         }
 
+        ConfigSwitch {
+            Layout.fillWidth: true
+            buttonIcon: "auto_awesome"
+            text: Translation.tr("Choose widgets per wallpaper")
+            checked: Config.options.background.widgets.autoChoose
+            onCheckedChanged: Config.options.background.widgets.autoChoose = checked
+        }
+
         // Widgets stay where they are; this places and sizes them anew on the current wallpaper (and saves
-        // that), differently each time.
+        // that), differently each time; with "Choose widgets per wallpaper" it picks the widgets anew too.
         RippleButton {
             Layout.fillWidth: true
             implicitHeight: 40

@@ -77,15 +77,16 @@ Singleton {
         root._save(next);
     }
 
-    // Forget every widget spot and look on this wallpaper (not its widget choice): they are all auto-placed
-    // again, each picking a look that fits (WidgetsLoader).
+    // Forget every widget spot and look on this wallpaper (and its widget choice only if the shell picks that,
+    // "Choose widgets per wallpaper"): they are all auto-placed again, each picking a look that fits
+    // (WidgetsLoader).
     function reset(wallpaper) {
         wallpaper = wallpaper || root.currentWallpaper;
         if (!root.positions[wallpaper])
             return;
         const next = Object.assign({}, root.positions);
         next[wallpaper] = {};
-        if (root.positions[wallpaper]._enabled)
+        if (root.positions[wallpaper]._enabled && !Config.options.background.widgets.autoChoose)
             next[wallpaper]._enabled = root.positions[wallpaper]._enabled;
         root._save(next);
     }
