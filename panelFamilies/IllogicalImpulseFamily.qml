@@ -30,30 +30,41 @@ import qs.modules.ii.dropover
 import qs.modules.ii.frame
 
 Scope {
+    id: root
+
+    // What you see at login (bar, wallpaper, corners, frame, dock) plus lock and notifications
+    // load first; the rest only appears when opened, so it loads after the first frames.
+    property bool restReady: false
+    Timer {
+        running: Config.ready
+        interval: 500
+        onTriggered: root.restReady = true
+    }
+
     PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
     PanelLoader { component: Background {} }
-    PanelLoader { component: Cheatsheet {} }
+    PanelLoader { extraCondition: root.restReady; component: Cheatsheet {} }
     PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
-    PanelLoader { component: EqualizerPopup {} }
+    PanelLoader { extraCondition: root.restReady; component: EqualizerPopup {} }
     PanelLoader { component: Lock {} }
-    PanelLoader { component: MediaControls {} }
+    PanelLoader { extraCondition: root.restReady; component: MediaControls {} }
     PanelLoader { component: NotificationPopup {} }
-    PanelLoader { component: OnScreenDisplay {} }
-    PanelLoader { component: OnScreenKeyboard {} }
-    PanelLoader { component: Overlay {} }
-    PanelLoader { component: Overview {} }
-    PanelLoader { component: Polkit {} }
-    PanelLoader { component: RegionSelector {} }
+    PanelLoader { extraCondition: root.restReady; component: OnScreenDisplay {} }
+    PanelLoader { extraCondition: root.restReady; component: OnScreenKeyboard {} }
+    PanelLoader { extraCondition: root.restReady; component: Overlay {} }
+    PanelLoader { extraCondition: root.restReady; component: Overview {} }
+    PanelLoader { extraCondition: root.restReady; component: Polkit {} }
+    PanelLoader { extraCondition: root.restReady; component: RegionSelector {} }
     PanelLoader { component: ScreenCorners {} }
-    PanelLoader { component: ScreenTranslator {} }
-    PanelLoader { component: SessionScreen {} }
-    PanelLoader { component: SidebarLeft {} }
-    PanelLoader { component: SidebarRight {} }
+    PanelLoader { extraCondition: root.restReady; component: ScreenTranslator {} }
+    PanelLoader { extraCondition: root.restReady; component: SessionScreen {} }
+    PanelLoader { extraCondition: root.restReady; component: SidebarLeft {} }
+    PanelLoader { extraCondition: root.restReady; component: SidebarRight {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
-    PanelLoader { component: WallpaperSelector {} }
-    PanelLoader { component: Settings {} }
-    PanelLoader { component: DesktopMenu {} }
+    PanelLoader { extraCondition: root.restReady; component: WallpaperSelector {} }
+    PanelLoader { extraCondition: root.restReady; component: Settings {} }
+    PanelLoader { extraCondition: root.restReady; component: DesktopMenu {} }
     PanelLoader { extraCondition: GlobalStates.dropShelfOpen; component: DropShelfPanel {} }
-    PanelLoader { component: NiriBackdrop {} }
+    PanelLoader { extraCondition: root.restReady; component: NiriBackdrop {} }
     PanelLoader { component: ScreenFrame {} }
 }
