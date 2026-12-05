@@ -851,6 +851,7 @@ Singleton {
                 iconName: "neurology",
                 iconType: LauncherSearchResult.IconType.Material,
                 execute: () => {
+                    GlobalStates.sidebarLeftRequestedPage = "ai";
                     GlobalStates.sidebarLeftOpen = true;
                     Qt.callLater(() => Ai.sendUserMessage(trimmedQuery));
                 }

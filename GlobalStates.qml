@@ -10,6 +10,8 @@ pragma ComponentBehavior: Bound
 Singleton {
     id: root
     signal requestBluetoothDialog()
+    // a left-sidebar page to switch to ("ai", "translator", ...); the sidebar applies it and clears it
+    property string sidebarLeftRequestedPage: ""
     property bool barOpen: true
     property bool barStyleEditorOpen: false
     property bool crosshairOpen: false

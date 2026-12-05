@@ -1,3 +1,4 @@
+import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -54,6 +55,18 @@ Item {
         const saved = Config.options.sidebar.leftLastPage
         if (Config.options.sidebar.leftRememberPage && root.pageKeys.indexOf(saved) >= 0) root.currentKey = saved
         root.restored = true
+        root.takeRequestedPage()
+    }
+
+    // e.g. the launcher's "Ask AI" opens the sidebar on the AI page
+    function takeRequestedPage() {
+        if (!GlobalStates.sidebarLeftRequestedPage) return
+        root.goTo(GlobalStates.sidebarLeftRequestedPage)
+        GlobalStates.sidebarLeftRequestedPage = ""
+    }
+    Connections {
+        target: GlobalStates
+        function onSidebarLeftRequestedPageChanged() { root.takeRequestedPage() }
     }
 
     onPageKeysChanged: {
