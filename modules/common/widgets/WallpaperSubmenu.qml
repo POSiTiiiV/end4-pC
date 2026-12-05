@@ -22,6 +22,34 @@ Item {
         width: root.width
         spacing: 8
 
+        RippleButton {
+            Layout.fillWidth: true
+            implicitHeight: 40
+            colBackground: "transparent"
+            buttonRadius: Appearance.rounding.verylarge
+            colBackgroundHover: Appearance.colors.colLayer2
+            enabled: Config.options.background.wallpaperPath !== ""
+            onClicked: {
+                Kpopping.showInFolder(Config.options.background.wallpaperPath);   // file manager, file selected
+                GlobalStates.desktopMenuOpen = false;
+            }
+            contentItem: RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 12
+                MaterialSymbol {
+                    text: "folder_open"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: Appearance.colors.colOnLayer1
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Translation.tr("Show wallpaper in folder")
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colOnLayer1
+                }
+            }
+        }
+
         // Scheme
         Rectangle {
             Layout.fillWidth: true
