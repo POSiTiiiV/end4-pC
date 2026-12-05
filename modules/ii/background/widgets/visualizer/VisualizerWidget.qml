@@ -154,51 +154,48 @@ AbstractBackgroundWidget {
         }
     }
 
-    // Original visualizer: one rounded Rectangle per 12 px of screen width
-    component BarsVisualizer: Item {
+    // Original look ("bars": a 4 px bar per 12 px of width), drawn by one shader (shaders/bars.frag)
+    // and updated only when cava sends levels. It was 160 Rectangles with their own height animation,
+    // which redrew the desktop at the screen's refresh rate: ~half a CPU core, and Hyprland re-blurred
+    // the screen behind every frame (GPU 71% -> 45% without the animations alone).
+    component BarsVisualizer: ShaderEffect {
         id: bars
 
         readonly property list<real> points: GlobalStates.visualizerPoints
+        readonly property real maxVisualizerValue: 1000
+        readonly property int maxBands: 52
 
         property real barWidth: 4
         property real barSpacing: 8
         property real maxBarHeight: 220
-        property real maxVisualizerValue: 1000
-        property real smoothingDuration: 150
+        readonly property vector2d resolution: Qt.vector2d(width, height)
+        property real bandCount: 0
+        property color colLow: Appearance.colors.colPrimaryContainer
+        property color colHigh: Appearance.colors.colPrimary
+        property vector4d b0
+        property vector4d b1
+        property vector4d b2
+        property vector4d b3
+        property vector4d b4
+        property vector4d b5
+        property vector4d b6
+        property vector4d b7
+        property vector4d b8
+        property vector4d b9
+        property vector4d b10
+        property vector4d b11
+        property vector4d b12
+        readonly property var levels: new Array(maxBands).fill(0)
 
-        readonly property int barCount: Math.max(1, Math.floor(root.screenWidth / (barWidth + barSpacing)))
-
-        readonly property var smoothedPoints: {
-            let raw = points
-            if (!raw || raw.length === 0) return Array(barCount).fill(0)
-            let count = barCount
-            let mapped = new Array(count)
-            let rawLenM1 = raw.length - 1
-
-            for (let i = 0; i < count; i++) {
-                let progress = i / (count - 1 || 1)
-                let relPos = progress * rawLenM1
-                let low = Math.floor(relPos)
-                let high = Math.ceil(relPos)
-                let mix = relPos - low
-                mapped[i] = (raw[low] * (1 - mix)) + (raw[high] * (high < raw.length ? mix : 0))
-            }
-
-            let smoothed = new Array(count)
-            let sW = 0.2
-            for (let j = 0; j < count; j++) {
-                let p = mapped[Math.max(0, j - 1)]
-                let n = mapped[Math.min(count - 1, j + 1)]
-                smoothed[j] = (p * sW) + (mapped[j] * (1.0 - 2 * sW)) + (n * sW)
-            }
-            return smoothed
-        }
+        fragmentShader: Qt.resolvedUrl("shaders/bars.frag.qsb")
+        blending: true
 
         property real activityOpacity: 0
+        opacity: activityOpacity
+        visible: opacity > 0
         Behavior on activityOpacity {
             NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
         }
-
         Timer {
             id: silenceTimer
             interval: 1000
@@ -206,48 +203,23 @@ AbstractBackgroundWidget {
         }
 
         onPointsChanged: {
-            if (points.some(p => p > 0)) {
-                bars.activityOpacity = 1.0
-                silenceTimer.restart()
+            const n = Math.min(points.length, maxBands);
+            if (n === 0) return;
+            let sound = false;
+            for (let i = 0; i < n; i++) {
+                const target = Math.min(1, points[i] / maxVisualizerValue);
+                if (points[i] > 0) sound = true;
+                // quick rise, softer fall (stands in for the old 150 ms ease per bar)
+                levels[i] += (target - levels[i]) * (target > levels[i] ? 0.7 : 0.35);
             }
-        }
-
-        Row {
-            anchors.bottom: parent.bottom
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: bars.barSpacing
-            opacity: bars.activityOpacity
-
-            Behavior on opacity {
-                NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
+            for (let k = 0; k < 13; k++) {
+                const i = k * 4;
+                bars[`b${k}`] = Qt.vector4d(levels[i], levels[i + 1], levels[i + 2], levels[i + 3]);
             }
-
-            Repeater {
-                model: bars.barCount
-                Rectangle {
-                    required property int index
-                    width: bars.barWidth
-                    property real pointValue: {
-                        const v = bars.smoothedPoints[index] ?? 0
-                        return Math.max(bars.barWidth, (v / bars.maxVisualizerValue) * bars.maxBarHeight)
-                    }
-                    height: pointValue
-                    topLeftRadius: bars.barWidth / 2
-                    topRightRadius: bars.barWidth / 2
-                    anchors.bottom: parent.bottom
-
-                    property real intensity: pointValue / bars.maxBarHeight
-                    color: Qt.rgba(
-                        Appearance.colors.colPrimary.r * intensity + Appearance.colors.colPrimaryContainer.r * (1 - intensity),
-                        Appearance.colors.colPrimary.g * intensity + Appearance.colors.colPrimaryContainer.g * (1 - intensity),
-                        Appearance.colors.colPrimary.b * intensity + Appearance.colors.colPrimaryContainer.b * (1 - intensity),
-                        1
-                    )
-
-                    Behavior on height {
-                        NumberAnimation { duration: bars.smoothingDuration; easing.type: Easing.OutQuad }
-                    }
-                }
+            bandCount = n;
+            if (sound) {
+                activityOpacity = 1;
+                silenceTimer.restart();
             }
         }
     }
