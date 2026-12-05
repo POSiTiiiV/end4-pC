@@ -75,6 +75,9 @@ Singleton {
                 }
             }
 
+            property JsonObject media: JsonObject {
+                property var lastUsed: ({}) // app (MPRIS identity) -> when it was last used (ms): picks the player shown when nothing plays
+            }
             property JsonObject booru: JsonObject {
                 property bool allowNsfw: false
                 property string provider: "kpopping"

@@ -54,8 +54,20 @@ Singleton {
             !(player.dbusName?.endsWith('.mpd') && !player.dbusName.endsWith('MediaPlayer2.mpd')));
     }
 
-	// When each player last started playing (by D-Bus name), so the newest one wins
-	property var startedAt: ({});
+	// Which player to show and control. Playing beats paused, and among the playing ones the one that started
+	// last wins. With nothing playing, the app you used last (kept across shell restarts): an app counts as
+	// used once it has played for 3 s, or when you play/pause/skip it through the shell, so a moment of
+	// background autoplay (e.g. a muted reel in the Instagram panel) doesn't take over.
+	property var playingSince: ({}) // D-Bus name -> when it started playing (this session)
+	function appKey(player): string { return player?.identity || player?.dbusName || ""; }
+	function lastUsed(player): real { return Persistent.states.media.lastUsed[root.appKey(player)] ?? 0; }
+	function markUsed(player): void {
+		const key = root.appKey(player);
+		if (!key) return;
+		const next = Object.assign({}, Persistent.states.media.lastUsed);
+		next[key] = Date.now();
+		Persistent.states.media.lastUsed = next;
+	}
 
 	Instantiator {
 		model: Mpris.players;
@@ -67,24 +79,42 @@ Singleton {
 			Component.onCompleted: onIsPlayingChanged()
 
 			function onIsPlayingChanged() {
-				if (modelData.isPlaying) root.startedAt[modelData.dbusName] = Date.now();
+				if (modelData.isPlaying) root.playingSince[modelData.dbusName] = Date.now();
+				else delete root.playingSince[modelData.dbusName];
 				root.retrack();
 			}
 		}
 	}
 
-	onPlayersChanged: retrack();
+	// a player that has kept playing for 3 s counts as used
+	Timer {
+		interval: 1000
+		repeat: true
+		running: root.players.some(p => p.isPlaying)
+		onTriggered: {
+			for (const p of root.players) {
+				const since = root.playingSince[p.dbusName];
+				if (p.isPlaying && since && Date.now() - since >= 3000 && root.lastUsed(p) < since)
+					root.markUsed(p);
+			}
+		}
+	}
 
-	// The newest playing player; with none playing, keep the last one used (paused) instead of jumping
-	// to the first in the list. The YouTube wallpaper (kpopping) only counts when there's nothing else.
+	onPlayersChanged: retrack();
+	// the saved history loads after startup's first pick
+	Connections {
+		target: Persistent.states.media
+		function onLastUsedChanged() { root.retrack(); }
+	}
+
+	// The YouTube wallpaper (kpopping) only counts when there's nothing else.
 	function retrack(): void {
 		const all = Array.from(root.players);
 		const others = all.filter(p => p.dbusName !== "org.mpris.MediaPlayer2.kpopping");
 		const pool = others.length > 0 ? others : all;
-		const newest = list => list.reduce((a, b) => (root.startedAt[b.dbusName] ?? 0) > (root.startedAt[a.dbusName] ?? 0) ? b : a, list[0] ?? null);
+		const best = (list, score) => list.reduce((a, b) => score(b) > score(a) ? b : a, list[0] ?? null);
 		const playing = pool.filter(p => p.isPlaying);
-		if (playing.length > 0) root.trackedPlayer = newest(playing);
-		else if (!pool.includes(root.trackedPlayer)) root.trackedPlayer = newest(pool);
+		root.trackedPlayer = playing.length > 0 ? best(playing, p => root.playingSince[p.dbusName] ?? 0) : best(pool, p => root.lastUsed(p));
 	}
 
 	Connections {
@@ -124,12 +154,15 @@ Singleton {
 	property bool isPlaying: this.activePlayer && this.activePlayer.isPlaying;
 	property bool canTogglePlaying: this.activePlayer?.canTogglePlaying ?? false;
 	function togglePlaying() {
-		if (this.canTogglePlaying) this.activePlayer.togglePlaying();
+		if (!this.canTogglePlaying) return;
+		root.markUsed(this.activePlayer);
+		this.activePlayer.togglePlaying();
 	}
 
 	property bool canGoPrevious: this.activePlayer?.canGoPrevious ?? false;
 	function previous() {
 		if (this.canGoPrevious) {
+			root.markUsed(this.activePlayer);
 			this.__reverse = true;
 			this.activePlayer.previous();
 		}
@@ -138,6 +171,7 @@ Singleton {
 	property bool canGoNext: this.activePlayer?.canGoNext ?? false;
 	function next() {
 		if (this.canGoNext) {
+			root.markUsed(this.activePlayer);
 			this.__reverse = false;
 			this.activePlayer.next();
 		}
@@ -172,6 +206,7 @@ Singleton {
 			this.__reverse = false;
 		}
 
+		if (targetPlayer) root.markUsed(targetPlayer); // picking one in a player list counts as using it
 		this.trackedPlayer = targetPlayer;
 	}
 
