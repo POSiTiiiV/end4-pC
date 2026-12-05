@@ -28,7 +28,7 @@ AbstractBackgroundWidget {
 
     implicitWidth: Math.max(editor.implicitWidth, editor.length === 0 ? placeholder.implicitWidth : 0) + root.padding * 2
     implicitHeight: editor.implicitHeight + root.padding * 2
-    draggable: placementStrategy === "free" && !Config.options.background.widgetsLocked && !root.editing
+    draggable: (placementStrategy === "free" || placer !== null) && !Config.options.background.widgetsLocked && !root.editing
 
     onEditingChanged: GlobalStates.desktopWidgetKeyboardFocus = root.editing
     Component.onDestruction: if (root.editing) GlobalStates.desktopWidgetKeyboardFocus = false

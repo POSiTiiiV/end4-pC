@@ -176,6 +176,11 @@ Singleton {
         "desktop:Show snap lines when dropping": root.optionSwitch("background.showSnapLines"),
         "desktop:Hide wallpaper behind fullscreen windows": root.optionSwitch("background.hideWhenFullscreen"),
         "desktop:World clocks shown": root.optionSpin("background.widgets.worldClock.clockCount", 1, 4, 1),
+        "desktop:Widget placement": root.select(() => DesktopWidgets.placementStrategy, value => DesktopWidgets.setPlacementStrategy(value), [
+            { displayName: Translation.tr("Draggable"), icon: "drag_pan", value: "free" },
+            { displayName: Translation.tr("Least busy"), icon: "category", value: "leastBusy" },
+            { displayName: Translation.tr("Most busy"), icon: "shapes", value: "mostBusy" }
+        ]),
         "desktop:Lock widget positions": root.optionSwitch("background.widgetsLocked"),
         "desktop:Widget shadows": root.optionSwitch("background.widgets.shadow"),
         "desktop:Blur behind widgets": root.optionSwitch("background.widgets.blurWidgets"),

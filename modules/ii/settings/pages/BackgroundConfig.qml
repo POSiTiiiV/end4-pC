@@ -1820,6 +1820,30 @@ ContentPage {
                 Layout.bottomMargin: 10
 
                 GroupedList {
+                    ConfigSelectionArray {
+                        text: Translation.tr("Widget placement")
+                        icon: "auto_awesome_mosaic"
+                        Layout.fillWidth: false
+                        currentValue: DesktopWidgets.placementStrategy
+                        onSelected: newValue => DesktopWidgets.setPlacementStrategy(newValue)
+                        options: [
+                            {
+                                displayName: Translation.tr("Draggable"),
+                                icon: "drag_pan",
+                                value: "free"
+                            },
+                            {
+                                displayName: Translation.tr("Least busy"),
+                                icon: "category",
+                                value: "leastBusy"
+                            },
+                            {
+                                displayName: Translation.tr("Most busy"),
+                                icon: "shapes",
+                                value: "mostBusy"
+                            },
+                        ]
+                    }
                     ConfigSwitch {
                         Layout.fillWidth: true
                         buttonIcon: "grid_4x4"

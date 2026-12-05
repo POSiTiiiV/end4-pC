@@ -29,6 +29,19 @@ Singleton {
     readonly property var menuItems: catalog.filter(w => !hidden.includes(w.key))
     readonly property int enabledCount: catalog.filter(w => isEnabled(w.key)).length
 
+    // One placement for every widget at once (each still has its own, e.g. the clock's). Not the visualizer:
+    // it's pinned to the bottom of the screen.
+    readonly property var placementKeys: catalog.map(w => w.key).filter(k => k !== "visualizer").concat(["customText"])
+    // the placement they all share, "" when they differ
+    readonly property string placementStrategy: {
+        const strategies = new Set(placementKeys.map(k => Config.options.background.widgets[k].placementStrategy));
+        return strategies.size === 1 ? Array.from(strategies)[0] : "";
+    }
+    function setPlacementStrategy(value) {
+        for (const k of placementKeys)
+            Config.options.background.widgets[k].placementStrategy = value;
+    }
+
     function isEnabled(key) {
         return Config.options.background.widgets[key].enable;
     }
