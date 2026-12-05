@@ -150,7 +150,15 @@ else
 
     trap cleanup_audio EXIT
     build_audio_source "$SOUND_FLAG" "$MIC_FLAG"
-    RECORDER_ARGS=(--pixel-format yuv420p -f "./recording_$(getdate).mp4")
+    RECORDER_ARGS=(-f "./recording_$(getdate).mp4")
+    # Encode on an integrated GPU (VA-API) when there is one: software x264 took several CPU cores,
+    # worst with a moving visualizer. The software encoder stays as the fallback.
+    HW_ARGS=()
+    for node in /dev/dri/renderD*; do
+        case "$(basename "$(readlink -f "/sys/class/drm/${node##*/}/device/driver")")" in
+            amdgpu|i915|xe) HW_ARGS=(-c h264_vaapi -d "$node"); break ;;
+        esac
+    done
     if [[ $FULLSCREEN_FLAG -eq 1 ]]; then
         RECORDER_ARGS+=(-o "$(getactivemonitor)")
     else
@@ -162,6 +170,10 @@ else
 
     notify-send "Starting recording" "recording_$(getdate).mp4" -a 'Recorder' & disown
     set_recording_state true
-    wf-recorder "${RECORDER_ARGS[@]}"
+    started=$SECONDS
+    if ! wf-recorder "${HW_ARGS[@]}" "${RECORDER_ARGS[@]}" && [[ ${#HW_ARGS[@]} -gt 0 && $((SECONDS - started)) -lt 3 ]]; then
+        # the GPU encoder refused at once (e.g. a very small region): record on the CPU instead
+        wf-recorder --pixel-format yuv420p "${RECORDER_ARGS[@]}"
+    fi
     set_recording_state false
 fi

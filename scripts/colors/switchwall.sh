@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Theming (colour generators, image tools) runs at low CPU priority so the desktop stays smooth meanwhile.
+renice -n 10 -p $$ >/dev/null 2>&1
 
 QUICKSHELL_CONFIG_NAME="ii"
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
