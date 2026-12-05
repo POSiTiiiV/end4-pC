@@ -8,7 +8,8 @@ failed="$XDG_RUNTIME_DIR/end4-greeter-failed"
 
 if [ "$1" != shell ]; then
     rm -f "$failed"
-    start-hyprland -- -c "$dir/hyprland.lua"
+    # its output would show on the console under the greeter (log in /run/user/<greeter uid>/)
+    start-hyprland -- -c "$dir/hyprland.lua" >"$XDG_RUNTIME_DIR/end4-greeter.log" 2>&1
     # The shell didn't load (e.g. a broken edit): fall back to greetd's text login.
     [ -e "$failed" ] && exec agreety --cmd start-hyprland
     exit 0
