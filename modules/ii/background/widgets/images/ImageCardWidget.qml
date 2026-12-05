@@ -28,6 +28,7 @@ AbstractBackgroundWidget {
     property string dragMode: ""
     readonly property string sizeMode: root.dragMode !== "" ? root.dragMode : (root.configEntry.sizeMode ?? "1x2")
     readonly property bool doubleRow: root.sizeMode === "2x2" || root.sizeMode === "2x3"
+    lookOptions: ["1x1", "1x2", "1x3", "2x2", "2x3"].map(m => ({ look: { sizeMode: m }, w: [0, root.snapWidth1, root.snapWidth2, root.snapWidth3][+m[2]], h: m[0] === "2" ? root.doubleHeight : root.cardHeight }))
 
     readonly property real modeWidth: {
         switch (root.sizeMode) {

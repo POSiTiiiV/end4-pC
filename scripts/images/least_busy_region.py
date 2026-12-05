@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 import argparse
 import json
+import random
 
 def center_crop(img, target_w, target_h):
     h, w = img.shape[:2]
@@ -394,11 +395,15 @@ def main():
         "dominant_color": dominant_color_hex
     }))
 
-def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, paddings=(200, 40, 0), stride=10):
-    """Places several widgets on one wallpaper without overlap: biggest first, each in the least (or most)
-    busy free spot. widgets: [{"w","h","busiest"}], or with "x","y" to keep that spot (only its colour is
-    measured); avoid: [[x, y, w, h]] taken already (draggable widgets).
-    Returns, in input order, {"center_x", "center_y", "dominant_color"}."""
+def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, paddings=(200, 40, 0), stride=10,
+           seed=None, tolerance=0.05):
+    """Places several widgets on one wallpaper without overlap: biggest first, each in a least (or most) busy
+    free spot. widgets: [{"w","h","busiest"}], with "sizes": [[w, h], ...] to also pick one of those looks, or
+    with "x","y" to keep that spot (only its colour is measured); avoid: [[x, y, w, h]] taken already
+    (draggable widgets). A widget gets a random one of the spots (and sizes) about as quiet as the best one,
+    so placing again gives another good arrangement.
+    Returns, in input order, {"center_x", "center_y", "dominant_color"}, plus "look" (index into "sizes")."""
+    rng = random.Random(seed)
     gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
     color = cv2.imread(image_path, cv2.IMREAD_COLOR)
     if gray is None or color is None:
@@ -413,64 +418,88 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
     ii = cv2.integral(arr, sdepth=cv2.CV_64F)
     ii2 = cv2.integral(arr ** 2, sdepth=cv2.CV_64F)
     taken = [list(map(int, r)) for r in avoid]
+    # "about as quiet as the best": within this share of the whole picture's busyness
+    slack = tolerance * max(float(arr.var()), 1.0)
 
-    def free(x, y, w, h):
-        return all(x + w + gap <= ax or ax + aw + gap <= x or y + h + gap <= ay or ay + ah + gap <= y for ax, ay, aw, ah in taken)
-
-    def best(w, h, busiest, pad, use_taken):
-        xs = range(pad, W - w - pad + 1, stride)
-        ys = range(pad, H - h - pad + 1, stride)
-        pick, pick_var = None, None
-        for y in ys:
-            for x in xs:
-                if use_taken and not free(x, y, w, h):
-                    continue
-                n = w * h
-                s = ii[y + h, x + w] - ii[y, x + w] - ii[y + h, x] + ii[y, x]
-                s2 = ii2[y + h, x + w] - ii2[y, x + w] - ii2[y + h, x] + ii2[y, x]
-                var = s2 / n - (s / n) ** 2
-                if pick is None or (var > pick_var if busiest else var < pick_var):
-                    pick, pick_var = (x, y), var
-        return pick
+    def spots(w, h, busiest, pad, use_taken):
+        """Every free grid spot as (score, xs, ys) arrays; lower score = better."""
+        Y, X = (a.ravel() for a in np.meshgrid(np.arange(pad, H - h - pad + 1, stride),
+                                                np.arange(pad, W - w - pad + 1, stride), indexing="ij"))
+        n = w * h
+        s = ii[Y + h, X + w] - ii[Y, X + w] - ii[Y + h, X] + ii[Y, X]
+        s2 = ii2[Y + h, X + w] - ii2[Y, X + w] - ii2[Y + h, X] + ii2[Y, X]
+        var = s2 / n - (s / n) ** 2
+        ok = np.ones(len(X), bool)
+        if use_taken:
+            for ax, ay, aw, ah in taken:
+                ok &= (X + w + gap <= ax) | (ax + aw + gap <= X) | (Y + h + gap <= ay) | (ay + ah + gap <= Y)
+        return (-var if busiest else var)[ok], X[ok], Y[ok]
 
     out = [None] * len(widgets)
     # kept spots first, so the others are placed around them
     for i in sorted(range(len(widgets)), key=lambda i: ("x" not in widgets[i], -widgets[i]["w"] * widgets[i]["h"])):
-        w = max(1, min(int(widgets[i]["w"]), W))
-        h = max(1, min(int(widgets[i]["h"]), H))
-        busiest = bool(widgets[i].get("busiest"))
-        if "x" in widgets[i]:
-            x = max(0, min(int(widgets[i]["x"]), W - w))
-            y = max(0, min(int(widgets[i]["y"]), H - h))
+        wd = widgets[i]
+        sizes = [(max(1, min(int(sw), W)), max(1, min(int(sh), H))) for sw, sh in wd.get("sizes") or [(wd["w"], wd["h"])]]
+        look = 0
+        if "x" in wd:
+            w, h = sizes[0]
+            x = max(0, min(int(wd["x"]), W - w))
+            y = max(0, min(int(wd["y"]), H - h))
         else:
             # roomy margins first; tighter ones if the screen is getting full; overlap only as a last resort
-            x, y = next((p for pad in paddings for p in [best(w, h, busiest, pad, True)] if p), None) \
-                or best(w, h, busiest, 0, False) or (0, 0)
+            for pad, use_taken in [(pad, True) for pad in paddings] + [(0, False)]:
+                found = [(k, *spots(w, h, bool(wd.get("busiest")), pad, use_taken)) for k, (w, h) in enumerate(sizes)]
+                found = [f for f in found if len(f[1])]
+                if found:
+                    break
+            best = min(f[1].min() for f in found)
+            look, score, xs, ys = rng.choice([f for f in found if f[1].min() <= best + slack])
+            j = rng.choice(np.flatnonzero(score <= best + slack))
+            x, y = int(xs[j]), int(ys[j])
+            w, h = sizes[look]
         taken.append([x, y, w, h])
         b, g, r = (int(v) for v in color[y:y + h, x:x + w].reshape(-1, 3).mean(axis=0))
         out[i] = {"center_x": x + w // 2, "center_y": y + h // 2, "dominant_color": f"#{r:02x}{g:02x}{b:02x}"}
+        if "sizes" in wd:
+            out[i]["look"] = look
     return out
 
 
 def _layout_self_test():
     import tempfile
+    def apart(a, b):
+        return a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
     img = np.full((1080, 1920, 3), 128, np.uint8)
     img[:, :960] = np.random.default_rng(0).integers(0, 255, (1080, 960, 3), dtype=np.uint8)  # busy left half
     path = os.path.join(tempfile.mkdtemp(), "t.png")
     cv2.imwrite(path, img)
-    res = layout(path, 1920, 1080, [{"w": 300, "h": 300}, {"w": 300, "h": 200}, {"w": 400, "h": 150, "busiest": True}], [[1500, 300, 100, 100]])
-    rects = [(r["center_x"] - w // 2, r["center_y"] - h // 2, w, h) for r, (w, h) in zip(res, [(300, 300), (300, 200), (400, 150)])]
-    for i, a in enumerate(rects + [(1500, 300, 100, 100)]):
-        for b in rects[i + 1:] if i < len(rects) else rects:
-            if a is b:
-                continue
-            assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (a, b)
-    assert rects[0][0] >= 960 and rects[1][0] >= 960, rects   # quiet widgets on the plain half
-    assert rects[2][0] + rects[2][2] <= 960, rects            # busiest one on the noisy half
+    for seed in range(5):
+        res = layout(path, 1920, 1080, [{"w": 300, "h": 300}, {"w": 300, "h": 200}, {"w": 400, "h": 150, "busiest": True}], [[1500, 300, 100, 100]], seed=seed)
+        rects = [(r["center_x"] - w // 2, r["center_y"] - h // 2, w, h) for r, (w, h) in zip(res, [(300, 300), (300, 200), (400, 150)])]
+        for i, a in enumerate(rects):
+            for b in rects[i + 1:] + [(1500, 300, 100, 100)]:
+                assert apart(a, b), (a, b)
+        assert rects[0][0] >= 960 and rects[1][0] >= 960, rects   # quiet widgets on the plain half
+        assert rects[2][0] + rects[2][2] <= 960, rects            # busiest one on the noisy half
+    # placing again gives other spots, still on the plain half
+    spots = {(r["center_x"], r["center_y"]) for seed in range(10) for r in layout(path, 1920, 1080, [{"w": 300, "h": 300}], [], seed=seed)}
+    assert len(spots) >= 5 and all(cx - 150 >= 960 for cx, _ in spots), spots
     kept = layout(path, 1920, 1080, [{"w": 300, "h": 300}, {"w": 200, "h": 200, "x": 1600, "y": 50}], [])
     assert (kept[1]["center_x"], kept[1]["center_y"]) == (1700, 150), kept   # a kept spot stays put
-    a, b = (kept[0]["center_x"] - 150, kept[0]["center_y"] - 150, 300, 300), (1600, 50, 200, 200)
-    assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], kept
+    assert apart((kept[0]["center_x"] - 150, kept[0]["center_y"] - 150, 300, 300), (1600, 50, 200, 200)), kept
+    # a look is picked among those that fit the quiet part: a 600x600 calm square in a busy picture
+    img = np.random.default_rng(1).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
+    img[240:840, 1100:1700] = 128
+    cv2.imwrite(path, img)
+    sizes = [[200, 200], [300, 300], [800, 800]]
+    looks = set()
+    for seed in range(10):
+        r = layout(path, 1920, 1080, [{"w": 300, "h": 300, "sizes": sizes}], [], seed=seed)[0]
+        w, h = sizes[r["look"]]
+        x, y = r["center_x"] - w // 2, r["center_y"] - h // 2
+        assert 1090 <= x and x + w <= 1710 and 230 <= y and y + h <= 850, (r, x, y)
+        looks.add(r["look"])
+    assert looks == {0, 1}, looks   # never the one that doesn't fit, both of the others
     print("layout self-test ok")
 
 
@@ -484,4 +513,3 @@ if __name__ == "__main__":
         print(json.dumps(layout(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), req["widgets"], req.get("avoid", []))))
     else:
         main()
-

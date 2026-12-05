@@ -18,6 +18,10 @@ AbstractBackgroundWidget {
     property real cardHeight: 120
     property real cardWidth: (widgetWidth - cardSpacing * 2) / 3
     property bool isVertical: root.configEntry.vertical ?? false
+    lookOptions: [
+        { look: { vertical: false }, w: root.widgetWidth, h: root.cardHeight },
+        { look: { vertical: true }, w: root.cardWidth, h: root.cardHeight * 3 + root.cardSpacing * 2 }
+    ]
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight

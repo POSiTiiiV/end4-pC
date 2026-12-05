@@ -11,8 +11,8 @@ import Quickshell.Io
  *   "_enabled": { "<widget>": true|false } } }.
  * WidgetsLoader puts them back when that wallpaper is set again. Only widgets without a spot are auto-placed
  * (around the others), and their spot is saved then, so nothing moves on its own; reset() ("Rearrange
- * widgets") forgets the spots. The look (size, orientation) is per wallpaper, not per screen, since the
- * config is shared.
+ * widgets") forgets the spots and looks, so they are placed and sized anew. The look (size, orientation) is
+ * per wallpaper, not per screen, since the config is shared.
  */
 Singleton {
     id: root
@@ -77,16 +77,16 @@ Singleton {
         root._save(next);
     }
 
-    // Forget every widget spot on this wallpaper (not its look or widget choice): they are all auto-placed again.
+    // Forget every widget spot and look on this wallpaper (not its widget choice): they are all auto-placed
+    // again, each picking a look that fits (WidgetsLoader).
     function reset(wallpaper) {
         wallpaper = wallpaper || root.currentWallpaper;
         if (!root.positions[wallpaper])
             return;
         const next = Object.assign({}, root.positions);
         next[wallpaper] = {};
-        for (const k in root.positions[wallpaper])
-            if (k.startsWith("_"))   // _look, _enabled; the rest are screens
-                next[wallpaper][k] = root.positions[wallpaper][k];
+        if (root.positions[wallpaper]._enabled)
+            next[wallpaper]._enabled = root.positions[wallpaper]._enabled;
         root._save(next);
     }
 

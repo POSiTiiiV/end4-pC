@@ -48,6 +48,7 @@ AbstractBackgroundWidget {
     readonly property real snapWidth3: root.singleWidth * 3 + root.cardSpacing * 2
 
     property string sizeMode: root.configEntry.sizeMode ?? "1x3"
+    lookOptions: ["1x1", "1x2", "1x3", "2x2", "2x3"].map(m => ({ look: { sizeMode: m }, w: [0, root.snapWidth1, root.snapWidth2, root.snapWidth3][+m[2]], h: m[0] === "2" ? root.doubleCardHeight : (root.cardHeight + (m === "1x3" && root.showLyrics ? 264 : 0)) }))
 
     property real widgetWidth: {
         switch (root.sizeMode) {

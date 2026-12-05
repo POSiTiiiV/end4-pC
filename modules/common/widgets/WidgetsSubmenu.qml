@@ -65,7 +65,8 @@ Item {
             onValueChanged: Config.options.background.widgets.blurRadius = value
         }
 
-        // Widgets stay where they are; this places them anew on the current wallpaper (and saves that).
+        // Widgets stay where they are; this places and sizes them anew on the current wallpaper (and saves
+        // that), differently each time.
         RippleButton {
             Layout.fillWidth: true
             implicitHeight: 40

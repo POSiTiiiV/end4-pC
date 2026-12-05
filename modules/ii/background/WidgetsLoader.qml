@@ -34,9 +34,11 @@ Item {
     readonly property bool onThisScreen: Config.options.background.screenList.length === 0
         || Config.options.background.screenList.includes(root.screen.name)
 
-    // Widgets without a saved spot are placed together: biggest first, each in the best least/most busy spot
-    // still free, keeping clear of the others (least_busy_region.py --layout); then their spots are saved, so
-    // they stay put. Nothing else moves them: dragging one or resizing it leaves the others where they are.
+    // Widgets without a saved spot are placed together: biggest first, each in a good least/most busy spot
+    // still free (a random one of the good ones), keeping clear of the others (least_busy_region.py --layout);
+    // then their spots are saved, so they stay put. Nothing else moves them: dragging one or resizing it
+    // leaves the others where they are. Widgets without a saved look on this wallpaper (new wallpaper,
+    // Rearrange, just switched on) also get a size/orientation that fits there (lookOptions), saved too.
     function requestLayout() {
         layoutTimer.restart();
     }
@@ -66,12 +68,15 @@ Item {
     // widget -> the picture its spot was auto-placed on since this wallpaper was set. The background can still
     // show the previous picture for a moment (fitted copy, video thumbnail): such a spot is placed again.
     property var _placedOn: ({})
+    // widgets that had no saved look on this wallpaper: placing them picks their look too
+    property var _freshLook: ({})
     Connections {
         target: WidgetPositions
         function onPositionsChanged() { root.requestLayout(); }   // e.g. reset
         function onReadyChanged() { root.requestLayout(); }
         function onCurrentWallpaperChanged() {
             root._placedOn = {};
+            root._freshLook = {};
             root.requestLayout();
         }
     }
@@ -109,7 +114,10 @@ Item {
         // lay out again once the widgets have resized
         let restyled = false;
         for (const w of all) {
-            const look = WidgetPositions.getLook(wallpaper, w.configEntryName) ?? {};
+            const saved = WidgetPositions.getLook(wallpaper, w.configEntryName);
+            if (!saved)
+                root._freshLook[w.configEntryName] = true;
+            const look = saved ?? {};
             for (const k of w.lookKeys) {
                 if (look[k] !== undefined && w.configEntry[k] !== look[k]) {
                     w.configEntry[k] = look[k];
@@ -138,14 +146,19 @@ Item {
             return;
         // widgets with a spot go along too (x, y), to get the wallpaper's colour under them
         const box = w => [Math.round(w.x), Math.round(w.y), Math.round(w.width), Math.round(w.height)];
+        // shortcut: with widgets on several screens, each screen picks looks on its own (the look is per
+        // wallpaper, shared); pick them on one screen only if that setup is ever used.
+        const options = placed.map(w => !w.movedByHand && root._freshLook[w.configEntryName] ? w.lookOptions : []);
         layoutProc.targets = placed;
+        layoutProc.options = options;
         layoutProc.wallpaper = wallpaper;
         layoutProc.image = path;
         layoutProc.command = [Quickshell.shellPath("scripts/images/least-busy-region-venv.sh"), "--layout", path,
             String(Math.round(root.screen.width)), String(Math.round(root.screen.height)),
             JSON.stringify({
-                widgets: placed.map(w => Object.assign({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy" },
-                    w.movedByHand ? { x: Math.round(w.targetX), y: Math.round(w.targetY) } : {})),
+                widgets: placed.map((w, i) => Object.assign({ w: Math.round(w.width) || 300, h: Math.round(w.height) || 300, busiest: w.placementStrategy === "mostBusy" },
+                    w.movedByHand ? { x: Math.round(w.targetX), y: Math.round(w.targetY) } : {},
+                    options[i].length ? { sizes: options[i].map(o => [Math.round(o.w), Math.round(o.h)]) } : {})),
                 avoid: all.filter(w => !placed.includes(w)).map(box)
             })];
         layoutProc.running = false;
@@ -154,6 +167,7 @@ Item {
     Process {
         id: layoutProc
         property var targets: []
+        property var options: []
         property string wallpaper: ""
         property string image: ""
         stdout: StdioCollector {
@@ -173,8 +187,12 @@ Item {
                     w.dominantColor = r.dominant_color;
                     if (w.movedByHand)
                         return;
-                    w.targetX = r.center_x * w.wallpaperScale - w.width / 2;
-                    w.targetY = r.center_y * w.wallpaperScale - w.height / 2;
+                    // the picked look; the widget takes that size once it has re-rendered
+                    const option = layoutProc.options[i]?.[r.look];
+                    for (const k in option?.look ?? {})
+                        w.configEntry[k] = option.look[k];
+                    w.targetX = r.center_x * w.wallpaperScale - (option?.w ?? w.width) / 2;
+                    w.targetY = r.center_y * w.wallpaperScale - (option?.h ?? w.height) / 2;
                     WidgetPositions.set(layoutProc.wallpaper, root.screen.name, w.configEntryName, [w.targetX, w.targetY]);
                     root._placedOn[w.configEntryName] = layoutProc.image;
                 });

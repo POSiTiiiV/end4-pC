@@ -84,6 +84,9 @@ AbstractWidget {
         return o;
     }
     onLookChanged: placer?.saveLook(root)
+    // looks the placer may pick from when it places this widget on a new wallpaper or on Rearrange:
+    // [{ look: { sizeMode, vertical }, w, h }], w/h being the size the widget takes in that look
+    property var lookOptions: []
     onWidthChanged: if (placementStrategy !== "free") placer?.requestLayout()
     onHeightChanged: if (placementStrategy !== "free") placer?.requestLayout()
 

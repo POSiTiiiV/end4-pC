@@ -20,6 +20,11 @@ AbstractBackgroundWidget {
 
     property bool isVertical: root.configEntry.vertical ?? false
     readonly property real stackedHeight: root.clockCount * 120 + (root.clockCount - 1) * 12
+    lookOptions: [
+        { look: { sizeMode: "2x2" }, w: 276, h: 252 },
+        { look: { sizeMode: "4x1", vertical: false }, w: root.fourByOneWidth, h: 120 },
+        { look: { sizeMode: "4x1", vertical: true }, w: 132, h: root.stackedHeight }
+    ]
 
     property real widgetWidth:  sizeMode === "2x2" ? 276 : (root.isVertical ? 132 : root.fourByOneWidth)
     property real widgetHeight: sizeMode === "2x2" ? 252 : (root.isVertical ? root.stackedHeight : 120)

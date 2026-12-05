@@ -26,6 +26,7 @@ AbstractBackgroundWidget {
     readonly property real snapHeight3: 252
 
     property string sizeMode: root.configEntry.sizeMode ?? "2x2"
+    lookOptions: ["1x1", "1x2", "2x2", "2x3"].map(m => ({ look: { sizeMode: m }, w: ({ "1x1": root.snapWidth1, "1x2": root.snapWidth2, "2x2": root.snapWidth3, "2x3": root.snapWidth4 })[m], h: m[0] === "2" ? root.snapHeight3 : root.snapHeight1 }))
 
     property real widgetWidth: {
         switch (root.sizeMode) {
