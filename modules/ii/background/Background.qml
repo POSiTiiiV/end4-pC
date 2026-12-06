@@ -211,6 +211,18 @@ Variants {
                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
             }
 
+            // The next random wallpaper (Wallpapers.nextRandom), decoded ahead exactly as `wallpaper` will ask for
+            // it (same path, size and crop: Qt's pixmap cache key), so its transition starts without the decode.
+            // Fit modes other than fill show a rendered copy instead: those aren't preloaded.
+            Image {
+                visible: false
+                source: Wallpapers.nextRandom && WallpaperFit.modeFor(Wallpapers.nextRandom) === "fill" ? Wallpapers.nextRandom : ""
+                sourceSize: bgRoot.wallpaperSourceSize
+                fillMode: Image.PreserveAspectCrop
+                cache: true
+                asynchronous: true
+            }
+
             Image {
                 id: previousWallpaper
                 anchors.fill: parent

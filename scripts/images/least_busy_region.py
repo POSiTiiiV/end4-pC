@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Disclaimer: This script was ai-generated and went through minimal revision.
 
+import hashlib
 import os
 os.environ["OPENCV_LOG_LEVEL"] = "SILENT"
 import cv2
@@ -450,6 +451,49 @@ def subject_mask(color):
     return cv2.GaussianBlur(mask, (0, 0), 3)
 
 
+LAYOUT_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "quickshell", "layout")
+LAYOUT_CACHE_KEEP = 40  # entries (~3 MB each): the next random picks and recent wallpapers
+
+
+def _cache_base(image_path, screen_width, screen_height):
+    st = os.stat(image_path)
+    key = f"{image_path}|{st.st_mtime_ns}|{st.st_size}|{screen_width}x{screen_height}"
+    return os.path.join(LAYOUT_CACHE, hashlib.sha1(key.encode()).hexdigest()[:24])
+
+
+def screen_image(image_path, screen_width, screen_height, warm=False):
+    """The wallpaper as the screen shows it (cover-scaled, centre-cropped) and its subject_mask(): the slow
+    part of a layout (~0.1 s each for a 4K file). From the cache when --warm prepared it; warm=True fills it."""
+    base = _cache_base(image_path, screen_width, screen_height) if os.path.exists(image_path) else None
+    if base and not warm and os.path.exists(base + ".npy"):
+        color, subject = cv2.imread(base + ".png", cv2.IMREAD_COLOR), np.load(base + ".npy")
+        if color is not None and color.shape[:2] == (screen_height, screen_width):
+            return color, subject
+    color = cv2.imread(image_path, cv2.IMREAD_COLOR)
+    if color is None:
+        raise FileNotFoundError(f"Image not found: {image_path}")
+    oh, ow = color.shape[:2]
+    scale = max(screen_width / ow, screen_height / oh)
+    size = (int(ow * scale), int(oh * scale))
+    color = center_crop(cv2.resize(color, size, interpolation=cv2.INTER_AREA), screen_width, screen_height)
+    subject = subject_mask(color)
+    if warm and base:
+        os.makedirs(LAYOUT_CACHE, exist_ok=True)
+        tmp = f"{base}.{os.getpid()}"
+        cv2.imwrite(tmp + ".png", color)
+        np.save(tmp + ".npy", subject)
+        os.replace(tmp + ".png", base + ".png")
+        os.replace(tmp + ".npy", base + ".npy")   # last: its presence means the entry is complete
+        entries = sorted((e for e in os.scandir(LAYOUT_CACHE) if e.name.endswith(".npy")), key=lambda e: e.stat().st_mtime)
+        for e in entries[:-LAYOUT_CACHE_KEEP]:
+            for ext in (".npy", ".png"):
+                try:
+                    os.remove(e.path[:-4] + ext)
+                except OSError:
+                    pass
+    return color, subject
+
+
 def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, paddings=(200, 40, 0), stride=12,
            seed=None, tolerance=0.05, margin=48, reserved=None):
     """Places several widgets on one wallpaper without overlap, in least (or most) busy free spots.
@@ -467,14 +511,8 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
     Returns, in input order, {"center_x", "center_y", "dominant_color"}, plus "look" (index into "sizes"), or
     {"drop": true} for an optional widget left out."""
     rng = random.Random(seed)
-    color = cv2.imread(image_path, cv2.IMREAD_COLOR)
-    if color is None:
-        raise FileNotFoundError(f"Image not found: {image_path}")
-    oh, ow = color.shape[:2]
-    scale = max(screen_width / ow, screen_height / oh)
-    size = (int(ow * scale), int(oh * scale))
-    color = center_crop(cv2.resize(color, size, interpolation=cv2.INTER_AREA), screen_width, screen_height)
-    subject = cv2.resize(subject_mask(color), (color.shape[1], color.shape[0]))
+    color, subject = screen_image(image_path, screen_width, screen_height)
+    subject = cv2.resize(subject, (color.shape[1], color.shape[0]))
     # the bar's strip is off limits: lay out in the rest of the screen as if it were all of it
     top, bottom, left, right = (max(0, int((reserved or {}).get(k, 0))) for k in ("top", "bottom", "left", "right"))
     color = color[top:color.shape[0] - bottom, left:color.shape[1] - right]
@@ -745,6 +783,17 @@ def _layout_self_test():
         assert not res[0].get("drop") and len(kept) == 2, res
         for r in kept:
             assert 1406 <= r["center_x"] - 210 and r["center_x"] + 210 <= 1914 and 276 <= r["center_y"] - 126 and r["center_y"] + 126 <= 884, res
+    # a warmed cache gives the same layout as reading the image
+    global LAYOUT_CACHE
+    real_cache, LAYOUT_CACHE = LAYOUT_CACHE, tempfile.mkdtemp()
+    try:
+        ws = [{"w": 300, "h": 300}, {"w": 300, "h": 200}, {"w": 350, "h": 350, "alone": True}]
+        cold = layout(path, 1920, 1080, ws, [], seed=3)
+        screen_image(path, 1920, 1080, warm=True)
+        assert len(os.listdir(LAYOUT_CACHE)) == 2
+        assert layout(path, 1920, 1080, ws, [], seed=3) == cold
+    finally:
+        LAYOUT_CACHE = real_cache
     print("layout self-test ok")
 
 
@@ -752,6 +801,9 @@ if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test-layout":
         _layout_self_test()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--warm":
+        # --warm <image> <screen_w> <screen_h>: prepare screen_image() for a later --layout
+        screen_image(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), warm=True)
     elif len(sys.argv) > 1 and sys.argv[1] == "--layout":
         # --layout <image> <screen_w> <screen_h> <json {"widgets": [...], "avoid": [...], "reserved": {"top": px, ...}}>
         req = json.loads(sys.argv[5])

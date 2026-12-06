@@ -167,16 +167,49 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.poolFiles = [...new Set(text.split("\n").filter(line => line.length > 0).map(p => p.replace(/\/\/+/g, "/")))];
-                if (!poolProc.pick) return;
-                const current = FileUtils.trimFileProtocol(Config.options.background.wallpaperPath ?? "");
-                const candidates = root.poolFiles.filter(p => root.poolMatches(p) && p !== current);
+                if (!poolProc.pick) {
+                    root._prepareNext("");
+                    return;
+                }
+                const candidates = root._randomCandidates("");
                 if (candidates.length === 0) {
                     Quickshell.execDetached(["notify-send", "-a", "Wallpaper", Translation.tr("No wallpapers to pick from"), Translation.tr("Nothing matches the Random choices in the wallpaper picker (right-click Random)")]);
                     return;
                 }
-                root.select(candidates[Math.floor(Math.random() * candidates.length)]);
+                const chosen = candidates.includes(root.nextRandom) ? root.nextRandom : candidates[Math.floor(Math.random() * candidates.length)];
+                root.select(chosen);
+                root._prepareNext(chosen);
             }
         }
+    }
+
+    // The next random pick, chosen ahead and prepared while idle: its colours and widget placement data
+    // (warm_wallpaper.sh) and its decoded image (Background.qml's preload), so switching to it is quick.
+    property string nextRandom: ""
+    function _randomCandidates(exclude) {
+        const current = FileUtils.trimFileProtocol(Config.options.background.wallpaperPath ?? "");
+        return root.poolFiles.filter(p => root.poolMatches(p) && p !== current && p !== exclude);
+    }
+    function _prepareNext(exclude) {
+        if (root.nextRandom && root.nextRandom !== exclude && root._randomCandidates(exclude).includes(root.nextRandom))
+            return;   // still a valid pick, already prepared
+        const candidates = root._randomCandidates(exclude);
+        root.nextRandom = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : "";
+        if (!root.nextRandom || /\.(mp4|webm|mkv|avi|mov|gif)$/i.test(root.nextRandom))
+            return;
+        const screen = Quickshell.screens[0];
+        warmProc.running = false;
+        warmProc.command = [Quickshell.shellPath("scripts/colors/warm_wallpaper.sh"), root.nextRandom,
+            Appearance.m3colors.darkmode ? "dark" : "light", String(Math.round(screen?.width ?? 0)), String(Math.round(screen?.height ?? 0))];
+        warmProc.running = true;
+    }
+    Process {
+        id: warmProc
+    }
+    Timer { // the first random pick of a session is prepared too
+        running: Config.ready
+        interval: 20000
+        onTriggered: root.scanPool()
     }
 
     function getRandomWallpaperPath(excludePath = "") {

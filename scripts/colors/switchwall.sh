@@ -14,6 +14,8 @@ terminalscheme="$SCRIPT_DIR/terminal/scheme-base.json"
 
 # shellcheck source=../lib/config.sh
 source "$SCRIPT_DIR/../lib/config.sh"
+# shellcheck source=wallcache.sh
+source "$SCRIPT_DIR/wallcache.sh"
 
 handle_kde_material_you_colors() {
     if [ -f "$SHELL_CONFIG_FILE" ]; then
@@ -439,7 +441,7 @@ switch() {
         done
     fi
 
-    matugen_json="$(matugen "${matugen_args[@]}" --json hex)"
+    matugen_json="$(wallcache_matugen "${matugen_args[@]}")"
     # Seed the shell palette with matugen's pick instead of re-picking from the image: on
     # near-grey backdrops the two pickers can disagree (GTK pink, shell/KDE grey)
     matugen_source="$(jq -r '.colors.source_color.default.color // empty' <<< "$matugen_json" 2>/dev/null)"
@@ -527,10 +529,7 @@ main() {
     }
 
     detect_scheme_type_from_image() {
-        local img="$1"
-        source "$(eval echo $ILLOGICAL_IMPULSE_VIRTUAL_ENV)/bin/activate"
-        "$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n'
-        deactivate
+        wallcache_scheme_type "$1"
     }
 
     while [[ $# -gt 0 ]]; do
@@ -657,6 +656,31 @@ main() {
         color=""
     fi
 
+    if [[ "$mode_flag" == "dark" || "$mode_flag" == "light" ]]; then
+        local imgdir="$(dirname "$imgpath")"
+        local imgbase="$(basename "$imgpath")"
+        local imgname="${imgbase%.*}"
+        local imgext="${imgbase##*.}"
+
+        local stripped_name="${imgname%-dark}"
+        stripped_name="${stripped_name%-light}"
+
+        local new_imgpath="${imgdir}/${stripped_name}-${mode_flag}.${imgext}"
+        local new_stripped_imgpath="${imgdir}/${stripped_name}.${imgext}"
+
+        if [[ -f "$new_imgpath" ]]; then
+            imgpath="$new_imgpath"
+        elif [[ -f "$new_stripped_imgpath" ]]; then
+            imgpath="$new_stripped_imgpath"
+        fi
+    fi
+
+    # Show the new wallpaper now: the shell's transition and widget placement need only its path, not
+    # the colours worked out below (switch() sets the same path again).
+    if [[ -n "$imgpath" && -f "$imgpath" && -z "$noswitch_flag" && -z "$colors_only_flag" ]] && ! is_video "$imgpath"; then
+        set_wallpaper_path "$imgpath"
+    fi
+
     if [[ "$type_flag" == "auto" ]]; then
         if [[ -n "$imgpath" && -f "$imgpath" ]]; then
             detected_type="$(detect_scheme_type_from_image "$imgpath")"
@@ -676,25 +700,6 @@ main() {
         else
             echo "[switchwall] Warning: No image to auto-detect scheme from, defaulting to 'scheme-tonal-spot'" >&2
             type_flag="scheme-tonal-spot"
-        fi
-    fi
-
-    if [[ "$mode_flag" == "dark" || "$mode_flag" == "light" ]]; then
-        local imgdir="$(dirname "$imgpath")"
-        local imgbase="$(basename "$imgpath")"
-        local imgname="${imgbase%.*}"
-        local imgext="${imgbase##*.}"
-
-        local stripped_name="${imgname%-dark}"
-        stripped_name="${stripped_name%-light}"
-
-        local new_imgpath="${imgdir}/${stripped_name}-${mode_flag}.${imgext}"
-        local new_stripped_imgpath="${imgdir}/${stripped_name}.${imgext}"
-
-        if [[ -f "$new_imgpath" ]]; then
-            imgpath="$new_imgpath"
-        elif [[ -f "$new_stripped_imgpath" ]]; then
-            imgpath="$new_stripped_imgpath"
         fi
     fi
 
