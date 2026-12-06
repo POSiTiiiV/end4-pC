@@ -19,9 +19,16 @@ Item {
     implicitWidth:  vertical ? Appearance.sizes.verticalBarWidth : (resourceRowLayout.x < 0 ? 0 : resourceRowLayout.implicitWidth)
     implicitHeight: vertical ? resourceProgress.implicitHeight : Appearance.sizes.barHeight
     property bool warning: percentage * 100 >= warningThreshold
+    // °C of what this chip measures (-1: none); the pie turns amber from 55 °C and red by 85 °C
+    property real temperature: -1
+    readonly property bool heated: Config.options.bar.resources.colorByTemperature && temperature >= 55
+    readonly property color pieColor: root.warning ? Appearance.colors.colError
+        : !root.heated ? root.contentColor
+        : root.temperature < 70 ? ColorUtils.mix("#FFB300", root.contentColor, (root.temperature - 55) / 15)
+        : ColorUtils.mix("#F4433B", "#FFB300", Math.min(1, (root.temperature - 70) / 15))
     readonly property real usage: Math.max(0, Math.min(1, percentage))
     property color usageColor: {
-        if (root.warning) return Appearance.colors.colError
+        if (root.warning || root.heated) return root.pieColor
         if (root.contentColorOverridden) return root.contentColor
         const blend = Math.max(0, Math.min(1, (root.usage - 0.5) / 0.3))
         return ColorUtils.mix(Appearance.colors.colTertiary, Appearance.colors.colPrimary, blend)
@@ -44,7 +51,7 @@ Item {
             lineWidth: Appearance.rounding.unsharpen
             value: root.percentage
             implicitSize: vertical ? 20 : 20
-            colPrimary: root.warning ? Appearance.colors.colError : root.contentColor
+            colPrimary: root.pieColor
             enableAnimation: false
             Item {
                 anchors.centerIn: parent
@@ -68,7 +75,7 @@ Item {
             lineWidth: Appearance.rounding.unsharpen
             value: root.percentage
             implicitSize: 20
-            colPrimary: root.warning ? Appearance.colors.colError : root.contentColor
+            colPrimary: root.pieColor
             accountForLightBleeding: !root.warning
             enableAnimation: false
             Item {

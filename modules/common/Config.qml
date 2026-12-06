@@ -562,7 +562,7 @@ Singleton {
                     property bool alwaysShowDisk: false
                     property bool alwaysShowRam: true
                     property bool alwaysShowGpu: true
-                    property bool alwaysShowGpuTemp: false
+                    property bool colorByTemperature: true // CPU / GPU pies turn amber, then red, as they heat up
                     property bool alwaysShowVram: false
                     property list<string> hiddenGpus: [] // ResourceUsage.gpus keys left out of the bar and its popup
                     property int memoryWarningThreshold: 95

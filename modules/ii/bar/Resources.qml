@@ -16,11 +16,11 @@ BarWidgetSwitcherArea {
 
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
 
-    // GPU chips as "<gpu index>:<u|t|v>" (usage, temperature, VRAM); a string so the Repeaters only rebuild when
+    // GPU chips as "<gpu index>:<u|v>" (usage, VRAM); a string so the Repeaters only rebuild when
     // the choice changes, not on every reading
     readonly property string gpuSpec: {
         const o = Config.options.bar.resources;
-        const kinds = (o.alwaysShowGpu ? "u" : "") + (o.alwaysShowGpuTemp ? "t" : "") + (o.alwaysShowVram ? "v" : "");
+        const kinds = (o.alwaysShowGpu ? "u" : "") + (o.alwaysShowVram ? "v" : "");
         const out = [];
         ResourceUsage.gpus.forEach((g, i) => {
             if (!o.hiddenGpus.includes(g.key)) for (const k of kinds) out.push(`${i}:${k}`);
@@ -35,9 +35,10 @@ BarWidgetSwitcherArea {
         readonly property var gpu: ResourceUsage.gpus[parseInt(modelData)] ?? null
         contentColor: root.contentColor
         contentColorOverridden: root.contentColorOverridden
-        iconName: kind === "t" ? "thermostat" : kind === "v" ? "memory_alt" : (gpu?.icon ?? "developer_board")
-        label: (gpu?.short ?? "GPU") + (kind === "t" ? "°" : kind === "v" ? "M" : "")
-        percentage: !gpu ? 0 : kind === "t" ? gpu.temp / 100 : kind === "v" ? (gpu.vramTotal > 0 ? gpu.vramUsed / gpu.vramTotal : 0) : gpu.usage
+        iconName: kind === "v" ? "memory_alt" : (gpu?.icon ?? "developer_board")
+        label: (gpu?.short ?? "GPU") + (kind === "v" ? "M" : "")
+        percentage: !gpu ? 0 : kind === "v" ? (gpu.vramTotal > 0 ? gpu.vramUsed / gpu.vramTotal : 0) : gpu.usage
+        temperature: kind === "u" && gpu ? gpu.temp : -1
     }
 
     rowDefault: Component {
@@ -59,6 +60,7 @@ BarWidgetSwitcherArea {
                 label: "CPU"
                 shown: Config.options.bar.resources.alwaysShowCpu
                 percentage: ResourceUsage.cpuUsage
+                temperature: ResourceUsage.cpuTemp
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.cpuWarningThreshold
             }
@@ -116,6 +118,7 @@ BarWidgetSwitcherArea {
                 label: "CPU"
                 shown: Config.options.bar.resources.alwaysShowCpu
                 percentage: ResourceUsage.cpuUsage
+                temperature: ResourceUsage.cpuTemp
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.cpuWarningThreshold
             }
@@ -177,6 +180,7 @@ BarWidgetSwitcherArea {
                 vertical: true
                 visible: Config.options.bar.resources.alwaysShowCpu
                 percentage: ResourceUsage.cpuUsage
+                temperature: ResourceUsage.cpuTemp
                 warningThreshold: Config.options.bar.resources.cpuWarningThreshold
             }
             Resource {
@@ -240,6 +244,7 @@ BarWidgetSwitcherArea {
                 vertical: true
                 visible: Config.options.bar.resources.alwaysShowCpu
                 percentage: ResourceUsage.cpuUsage
+                temperature: ResourceUsage.cpuTemp
                 warningThreshold: Config.options.bar.resources.cpuWarningThreshold
             }
             Resource {

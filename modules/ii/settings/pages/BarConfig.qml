@@ -835,20 +835,17 @@ ContentPage {
                         onCheckedChanged: { Config.options.bar.resources.alwaysShowGpu = checked }
                     }
                     ConfigSwitch {
-                        buttonIcon: "thermostat"
-                        text: Translation.tr("GPU Temperature")
-                        checked: Config.options.bar.resources.alwaysShowGpuTemp
-                        onCheckedChanged: { Config.options.bar.resources.alwaysShowGpuTemp = checked }
-                    }
-                }
-                ConfigRow {
-                    uniform: true
-                    ConfigSwitch {
                         buttonIcon: "memory_alt"
                         text: Translation.tr("VRAM")
                         checked: Config.options.bar.resources.alwaysShowVram
                         onCheckedChanged: { Config.options.bar.resources.alwaysShowVram = checked }
                     }
+                }
+                ConfigSwitch {
+                    buttonIcon: "device_thermostat"
+                    text: Translation.tr("Colour CPU and GPU by temperature (amber from 55 °C, red by 85 °C)")
+                    checked: Config.options.bar.resources.colorByTemperature
+                    onCheckedChanged: { Config.options.bar.resources.colorByTemperature = checked }
                 }
                 // which GPUs the bar and its popup show; a string so the switches stay put while readings change
                 Repeater {
