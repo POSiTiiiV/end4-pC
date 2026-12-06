@@ -60,6 +60,10 @@ AbstractBackgroundWidget {
         case "ram": return { icon: "memory", value: Math.round(ResourceUsage.memoryUsedPercentage * 100) + "%", label: "RAM" };
         case "swap": return { icon: "swap_horiz", value: Math.round(ResourceUsage.swapUsedPercentage * 100) + "%", label: "Swap" };
         case "disk": return { icon: "storage", value: Math.round(ResourceUsage.diskUsedPercentage * 100) + "%", label: "Disk" };
+        case "net": {
+            const rate = b => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : Math.round(b / 1024) + "K";
+            return { icon: "network_check", value: "↓" + rate(ResourceUsage.netDown), label: `Network/s · ↑ ${rate(ResourceUsage.netUp)}` };
+        }
         case "battery": return { icon: "battery_full", value: Math.round(Battery.percentage * 100) + "%", label: "Battery" };
         }
         return { icon: "help", value: "--", label: id };

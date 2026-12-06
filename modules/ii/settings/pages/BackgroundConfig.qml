@@ -1862,7 +1862,8 @@ ContentPage {
                 // the cards it can show (ids as in Config.qml); a string so the list stays put while GPU readings change
                 readonly property string catalog: {
                     const items = [["cpu", "planner_review", Translation.tr("CPU usage")], ["cputemp", "thermostat", Translation.tr("CPU temperature")],
-                        ["ram", "memory", Translation.tr("RAM")], ["swap", "swap_horiz", Translation.tr("Swap")], ["disk", "storage", Translation.tr("Disk")]];
+                        ["ram", "memory", Translation.tr("RAM")], ["swap", "swap_horiz", Translation.tr("Swap")], ["disk", "storage", Translation.tr("Disk")],
+                        ["net", "network_check", Translation.tr("Network speed")]];
                     if (Battery.available) items.push(["battery", "battery_full", Translation.tr("Battery")]);
                     ResourceUsage.gpus.forEach((g, i) => items.push([`gpu${i}`, "developer_board", Translation.tr("%1 usage").arg(g.name)],
                         [`gpu${i}temp`, "thermostat", Translation.tr("%1 temperature").arg(g.name)], [`gpu${i}vram`, "memory_alt", Translation.tr("%1 VRAM").arg(g.name)]));

@@ -44,6 +44,11 @@ Singleton {
 
     property string thermalPath: ""
 
+    // network, all interfaces but loopback (bytes per second)
+    property real netDown: 0
+    property real netUp: 0
+    property var previousNet: null
+
     Process {
         id: findThermalPathProc
         running: true
@@ -195,6 +200,7 @@ Singleton {
         onTriggered: {
             fileMeminfo.reload()
             fileStat.reload()
+            fileNetDev.reload()
 
             if (root.thermalPath.length > 0) {
                 fileTemp.reload()
@@ -237,6 +243,15 @@ Singleton {
                 previousCpuStats = { total, idle }
             }
 
+            const net = fileNetDev.text().split("\n").slice(2).filter(l => !l.trim().startsWith("lo:"))
+                .reduce((a, l) => { const f = l.split(":")[1]?.trim().split(/\s+/).map(Number); return f ? [a[0] + f[0], a[1] + f[8]] : a; }, [0, 0])
+            const now = Date.now()
+            if (previousNet && now > previousNet.t) {
+                netDown = Math.max(0, (net[0] - previousNet.rx) * 1000 / (now - previousNet.t))
+                netUp = Math.max(0, (net[1] - previousNet.tx) * 1000 / (now - previousNet.t))
+            }
+            previousNet = { rx: net[0], tx: net[1], t: now }
+
             root.updateHistories()
             interval = Config.options?.resources?.updateInterval ?? 3000
         }
@@ -244,6 +259,7 @@ Singleton {
 
     FileView { id: fileMeminfo; path: "/proc/meminfo" }
     FileView { id: fileStat;    path: "/proc/stat" }
+    FileView { id: fileNetDev;  path: "/proc/net/dev" }
 
     Process {
         id: findCpuMaxFreqProc

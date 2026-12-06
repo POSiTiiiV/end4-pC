@@ -460,9 +460,9 @@ Singleton {
                         property real z: 0
                         property bool vertical: false
                         property bool expanded: false
-                        // card ids: cpu, cputemp, ram, swap, disk, battery, gpu<n>, gpu<n>temp, gpu<n>vram (n: ResourceUsage.gpus index)
+                        // card ids: cpu, cputemp, ram, swap, disk, net, battery, gpu<n>, gpu<n>temp, gpu<n>vram (n: ResourceUsage.gpus index)
                         property list<string> cards: ["cpu", "ram", "gpu0"]
-                        property list<string> moreCards: ["cputemp", "gpu0temp", "gpu0vram", "gpu1", "gpu1temp", "gpu1vram", "swap", "disk"]
+                        property list<string> moreCards: ["cputemp", "gpu0temp", "gpu0vram", "gpu1", "gpu1temp", "gpu1vram", "swap", "disk", "net"]
                     }
 
                     property JsonObject timers: JsonObject {
