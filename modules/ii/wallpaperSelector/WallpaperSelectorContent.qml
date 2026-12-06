@@ -288,7 +288,7 @@ MouseArea {
 
                     Toolbar {
                         anchors.centerIn: parent
-                        visible: root.source !== "blapples" && root.source !== "naive" && root.source !== "wallhaven" && !root.kpSource
+                        visible: root.source !== "blapples" && root.source !== "naive" && root.source !== "wallhaven"
                         colBackground: Appearance.colors.colLayer1
                         outerShadow: true
                         glass: true
@@ -410,6 +410,74 @@ MouseArea {
                         }
 
                         Loader {
+                            active: root.kpSource
+                            visible: active
+                            // the search box sits in the centre pill, like Local's
+                            sourceComponent: RowLayout {
+                                spacing: 4
+                                ToolbarTextField {
+                                    id: kpSearchField
+                                    Layout.preferredWidth: 360
+                                    clip: true
+                                    placeholderText: Kpopping.source === "youtube" ? Translation.tr("Search YouTube or paste a link") : Translation.tr("Idol, group, or a kpopping.com link")
+                                    font.pixelSize: Appearance.font.pixelSize.small
+                                    onTextChanged: Kpopping.search(text)
+                                    onActiveFocusChanged: root.filterFieldFocused = activeFocus
+                                    Component.onCompleted: {
+                                        text = Kpopping.lastQuery;   // not a binding: typing changes lastQuery
+                                        root.activeFilterField = kpSearchField;
+                                    }
+                                    Component.onDestruction: if (root.activeFilterField === kpSearchField) root.activeFilterField = null
+                                    Keys.onPressed: event => {
+                                        // Enter / arrows go to the grid (Shift+Enter: save, Ctrl+Enter: Up next)
+                                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
+                                            root.forceActiveFocus();
+                                            if (event.key === Qt.Key_Down) gridLoader.item?.moveSelection(0);
+                                            else gridLoader.item?.activateCurrent(event.modifiers);
+                                            event.accepted = true;
+                                            return;
+                                        }
+                                        event.accepted = false;
+                                    }
+                                    Connections {
+                                        target: Kpopping
+                                        function onQueryRequested(query) { kpSearchField.text = query; }
+                                        function onSourceChanged() { kpSearchField.text = Kpopping.lastQuery; }
+                                    }
+                                }
+                                // the YouTube wallpaper: controls while it plays (also media keys / the bar's media widget)
+                                IconToolbarButton {
+                                    implicitWidth: height
+                                    visible: Kpopping.ytPlaying
+                                    text: Kpopping.ytPaused ? "play_arrow" : "pause"
+                                    onClicked: Kpopping.ytTogglePause()
+                                    StyledToolTip { text: Kpopping.ytTitle }
+                                }
+                                IconToolbarButton {
+                                    implicitWidth: height
+                                    visible: Kpopping.ytPlaying
+                                    text: "skip_next"
+                                    onClicked: Kpopping.ytNext()
+                                    StyledToolTip { text: Translation.tr("Next video") }
+                                }
+                                IconToolbarButton {
+                                    implicitWidth: height
+                                    visible: Kpopping.ytPlaying || Kpopping.ytLoading
+                                    text: "stop"
+                                    onClicked: Kpopping.ytStop()
+                                    StyledToolTip { text: Translation.tr("Stop the YouTube wallpaper (Resume brings it back)") }
+                                }
+                                IconToolbarButton {
+                                    implicitWidth: height
+                                    visible: Kpopping.source === "youtube"
+                                    text: Kpopping.ytMuted ? "volume_off" : "volume_up"
+                                    onClicked: Kpopping.ytToggleMute()
+                                    StyledToolTip { text: Kpopping.ytMuted ? Translation.tr("Unmute the YouTube wallpaper") : Translation.tr("Mute the YouTube wallpaper") }
+                                }
+                            }
+                        }
+
+                        Loader {
                             active: root.source !== "local" && root.source !== "blapples" && root.source !== "naive" && root.source !== "wallhaven" && !root.kpSource
                             visible: active
                             sourceComponent: RowLayout {
@@ -513,6 +581,7 @@ MouseArea {
                             implicitWidth: 36
                             implicitHeight: 36
                             buttonRadius: height / 2
+                            visible: !root.kpSource   // nothing left in the bottom toolbar for these
                             toggled: root.toolbarVisible
                             glass: true
                             colBackground: Appearance.colors.colSecondaryContainer
@@ -952,72 +1021,6 @@ MouseArea {
                                     implicitWidth: height
                                     text: "refresh"
                                     onClicked: OnlineWallpapers.fetch()
-                                }
-                            }
-                        }
-
-                        Loader {
-                            active: root.kpSource
-                            visible: active
-                            sourceComponent: Toolbar {
-                                glass: true
-                                ToolbarTextField {
-                                    id: kpSearchField
-                                    Layout.preferredWidth: 300
-                                    placeholderText: Kpopping.source === "youtube" ? Translation.tr("Search YouTube or paste a link") : Translation.tr("Idol, group, or a kpopping.com link")
-                                    font.pixelSize: Appearance.font.pixelSize.small
-                                    onTextChanged: Kpopping.search(text)
-                                    onActiveFocusChanged: root.filterFieldFocused = activeFocus
-                                    Component.onCompleted: {
-                                        text = Kpopping.lastQuery;   // not a binding: typing changes lastQuery
-                                        root.activeFilterField = kpSearchField;
-                                    }
-                                    Component.onDestruction: if (root.activeFilterField === kpSearchField) root.activeFilterField = null
-                                    Keys.onPressed: event => {
-                                        // Enter / arrows go to the grid (Shift+Enter: save, Ctrl+Enter: Up next)
-                                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
-                                            root.forceActiveFocus();
-                                            if (event.key === Qt.Key_Down) gridLoader.item?.moveSelection(0);
-                                            else gridLoader.item?.activateCurrent(event.modifiers);
-                                            event.accepted = true;
-                                            return;
-                                        }
-                                        event.accepted = false;
-                                    }
-                                    Connections {
-                                        target: Kpopping
-                                        function onQueryRequested(query) { kpSearchField.text = query; }
-                                        function onSourceChanged() { kpSearchField.text = Kpopping.lastQuery; }
-                                    }
-                                }
-                                // the YouTube wallpaper: controls while it plays (also media keys / the bar's media widget)
-                                IconToolbarButton {
-                                    implicitWidth: height
-                                    visible: Kpopping.ytPlaying
-                                    text: Kpopping.ytPaused ? "play_arrow" : "pause"
-                                    onClicked: Kpopping.ytTogglePause()
-                                    StyledToolTip { text: Kpopping.ytTitle }
-                                }
-                                IconToolbarButton {
-                                    implicitWidth: height
-                                    visible: Kpopping.ytPlaying
-                                    text: "skip_next"
-                                    onClicked: Kpopping.ytNext()
-                                    StyledToolTip { text: Translation.tr("Next video") }
-                                }
-                                IconToolbarButton {
-                                    implicitWidth: height
-                                    visible: Kpopping.ytPlaying || Kpopping.ytLoading
-                                    text: "stop"
-                                    onClicked: Kpopping.ytStop()
-                                    StyledToolTip { text: Translation.tr("Stop the YouTube wallpaper (Resume brings it back)") }
-                                }
-                                IconToolbarButton {
-                                    implicitWidth: height
-                                    visible: Kpopping.source === "youtube"
-                                    text: Kpopping.ytMuted ? "volume_off" : "volume_up"
-                                    onClicked: Kpopping.ytToggleMute()
-                                    StyledToolTip { text: Kpopping.ytMuted ? Translation.tr("Unmute the YouTube wallpaper") : Translation.tr("Mute the YouTube wallpaper") }
                                 }
                             }
                         }
