@@ -40,6 +40,8 @@ Singleton {
     property real diskFree: 0
     property real diskUsedPercentage: diskTotal > 0 ? diskUsed / diskTotal : 0
     property list<real> diskUsageHistory: []
+    property var gpuUsageHistories: ({})   // gpu key -> list of usage (0-1)
+    property list<real> netDownHistory: []   // bytes/s
     property string maxAvailableDiskString: kbToGbString(diskTotal)
 
     property string thermalPath: ""
@@ -191,6 +193,10 @@ Singleton {
         updateSwapUsageHistory()
         updateCpuUsageHistory()
         updateDiskUsageHistory()
+        const gh = {}
+        for (const g of gpus) gh[g.key] = [...(gpuUsageHistories[g.key] ?? []), g.usage].slice(-historyLength)
+        gpuUsageHistories = gh
+        netDownHistory = [...netDownHistory, netDown].slice(-historyLength)
     }
 
     Timer {
