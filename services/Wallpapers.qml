@@ -524,10 +524,16 @@ Singleton {
         return String(text ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    function searchKeyFor(name) {
-        return root.normalizeText(name.replace(/\.[^.]+$/, "")).replace(/[_\-./]+/g, " ");
+    // Lowercase, no accents, no spaces or ASCII punctuation: "IZ*ONE" and "iz one" both become "izone"
+    function compactText(text) {
+        return root.normalizeText(text).replace(/[\s!-\/:-@\[-`{-~]+/g, "");
     }
 
+    function searchKeyFor(name) {
+        return root.compactText(name.replace(/\.[^.]+$/, ""));
+    }
+
+    // Fuzzy, ranked matching for the Dashboard settings/presets search (the wallpaper search is exact)
     function scoreToken(key, token) {
         const index = key.indexOf(token);
         if (index >= 0) {
@@ -558,52 +564,85 @@ Singleton {
         return total;
     }
 
+    // Every word of the query must appear in the item's path (below the searched folder)
+    function searchTokens(query) {
+        return root.normalizeText(query).split(/\s+/).map(word => root.compactText(word)).filter(word => word.length > 0);
+    }
+
+    function matchesSearch(key, tokens) {
+        for (const token of tokens) {
+            if (!key.includes(token)) return false;
+        }
+        return true;
+    }
+
     function itemKey(item) {
         return item.filePath || item.fileName;
     }
 
+    // Edits the model in place (removes and inserts runs of rows) so the grid keeps its delegates.
+    // The model's keys are read once: calling get() per comparison made this O(n²), which froze the
+    // shell for seconds when a search went from or to thousands of results.
     function syncModel(list) {
-        const wanted = new Set(list.map(item => root.itemKey(item)));
-        for (let i = wallpaperModel.count - 1; i >= 0; i--) {
-            if (!wanted.has(root.itemKey(wallpaperModel.get(i)))) wallpaperModel.remove(i);
+        const current = [];
+        for (let i = 0; i < wallpaperModel.count; i++) {
+            const it = wallpaperModel.get(i);
+            current.push({ key: root.itemKey(it), fileModified: it.fileModified, fileSize: it.fileSize });
         }
-        for (let target = 0; target < list.length; target++) {
+        const wanted = new Set(list.map(item => root.itemKey(item)));
+        for (let end = current.length - 1; end >= 0; end--) {
+            if (wanted.has(current[end].key)) continue;
+            let start = end;
+            while (start > 0 && !wanted.has(current[start - 1].key)) start--;
+            wallpaperModel.remove(start, end - start + 1);
+            current.splice(start, end - start + 1);
+            end = start;
+        }
+        // The rows left must already be in list order (true while filtering: results keep one order);
+        // otherwise (sort mode changed, other folder) rebuilding is cheaper than moving rows one by one
+        const kept = new Set(current.map(entry => entry.key));
+        let k = 0;
+        for (const item of list) {
+            if (!kept.has(root.itemKey(item))) continue;
+            if (current[k++].key !== root.itemKey(item)) {
+                wallpaperModel.clear();
+                wallpaperModel.append(list);
+                return;
+            }
+        }
+        k = 0;
+        for (let target = 0; target < list.length; ) {
             const item = list[target];
-            const key = root.itemKey(item);
-            if (target < wallpaperModel.count && root.itemKey(wallpaperModel.get(target)) === key) {
-                const current = wallpaperModel.get(target);
-                if (current.fileModified !== item.fileModified || current.fileSize !== item.fileSize) wallpaperModel.set(target, item);
+            if (kept.has(root.itemKey(item))) {
+                const entry = current[k++];
+                if (entry.fileModified !== item.fileModified || entry.fileSize !== item.fileSize) wallpaperModel.set(target, item);
+                target++;
                 continue;
             }
-            let found = -1;
-            for (let j = target + 1; j < wallpaperModel.count; j++) {
-                if (root.itemKey(wallpaperModel.get(j)) === key) {
-                    found = j;
-                    break;
-                }
-            }
-            if (found >= 0) wallpaperModel.move(found, target, 1);
-            else wallpaperModel.insert(target, item);
+            let end = target + 1;
+            while (end < list.length && !kept.has(root.itemKey(list[end]))) end++;
+            wallpaperModel.insert(target, list.slice(target, end));
+            target = end;
         }
     }
 
+    // Search results in the folder's sort order, sorted once per scan and sort mode (not per keystroke)
+    property var searchOrder: ({ pool: null, key: "", items: [] })
+
     function applyFilter() {
-        const tokens = root.normalizeText(root.searchQuery).split(/\s+/).filter(token => token.length > 0);
+        const tokens = root.searchTokens(root.searchQuery);
+        const cleanDir = getCleanDirPath(folderModel.folder);
+        const savedOrder = root.orderMap[cleanDir] || root.orderMap[cleanDir + "/"] || [];
+        const effectiveMode = (root.sortMode === "custom" || (!root.sortMode && savedOrder.length > 0)) ? "custom" : root.sortMode;
         let sorted;
         if (tokens.length > 0) {
-            const scored = [];
             // Until the subfolder scan for this folder is done, search what is already listed
             const pool = root.nestedItemsDir === root.effectiveDirectory ? root.nestedItems : root.allItems;
-            for (const item of pool) {
-                const score = root.scoreItem(item.searchKey, tokens);
-                if (score >= 0) scored.push({ item: item, score: score });
-            }
-            scored.sort((a, b) => b.score - a.score || a.item.fileName.localeCompare(b.item.fileName, undefined, { numeric: true, sensitivity: "base" }));
-            sorted = scored.map(entry => entry.item);
+            const orderKey = `${effectiveMode}|${cleanDir}|${savedOrder.length}`;
+            if (root.searchOrder.pool !== pool || root.searchOrder.key !== orderKey)
+                root.searchOrder = { pool: pool, key: orderKey, items: sortItems(pool, effectiveMode, savedOrder) };
+            sorted = root.searchOrder.items.filter(item => root.matchesSearch(item.searchKey, tokens));
         } else {
-            const cleanDir = getCleanDirPath(folderModel.folder);
-            const savedOrder = root.orderMap[cleanDir] || root.orderMap[cleanDir + "/"] || [];
-            const effectiveMode = (root.sortMode === "custom" || (!root.sortMode && savedOrder.length > 0)) ? "custom" : root.sortMode;
             sorted = sortItems(root.allItems, effectiveMode, savedOrder);
         }
 

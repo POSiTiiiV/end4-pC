@@ -29,8 +29,8 @@ md5() {
 }
 
 urlencode() {
-    # Percent-encode like the shell's JS encodeURIComponent (per path segment), byte by
-    # byte, so the thumbnail name matches what ThumbnailImage.qml looks up
+    # Percent-encode like GLib's g_filename_to_uri, byte by byte, so the thumbnail name
+    # matches what ThumbnailImage.qml (and Dolphin/GLib apps) look up
     local str="$1"
     local encoded=""
     local c
@@ -38,7 +38,7 @@ urlencode() {
     for ((i=0; i<${#str}; i++)); do
         c="${str:$i:1}"
         case "$c" in
-            [a-zA-Z0-9.~_-]|/|'('|')'|'*'|'!'|"'") encoded+="$c" ;;
+            [a-zA-Z0-9.~_-]|/|'('|')'|'*'|'!'|"'"|'$'|'&'|'+'|','|':'|'='|'@') encoded+="$c" ;;
             *) printf -v hex '%%%02X' "'${c}'"; encoded+="$hex" ;;
         esac
     done
@@ -66,7 +66,10 @@ generate_thumbnail() {
     if [ -f "$out" ]; then
         return
     fi
-    magick "$abs_path" -resize "${THUMBNAIL_SIZE}x${THUMBNAIL_SIZE}" "$out"
+    # nproc of these run at once: one thread each; libjpeg decodes big photos at a reduced size
+    # written aside and moved in, so a picker card never loads a half-written PNG
+    MAGICK_THREAD_LIMIT=1 magick -define jpeg:size="${THUMBNAIL_SIZE}x${THUMBNAIL_SIZE}" "$abs_path" -resize "${THUMBNAIL_SIZE}x${THUMBNAIL_SIZE}" "$out.$BASHPID.tmp.png" \
+        && mv "$out.$BASHPID.tmp.png" "$out" || rm -f "$out.$BASHPID.tmp.png"
 }
 
 # Parse arguments
