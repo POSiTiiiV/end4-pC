@@ -451,6 +451,8 @@ def subject_mask(color):
     return cv2.GaussianBlur(mask, (0, 0), 3)
 
 
+CLOCK_EDGE = 96     # px the clock keeps from every screen edge (below the bar)
+CLOCK_CORNER = 200  # and it is not this close to a side and the top/bottom at once
 LAYOUT_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "quickshell", "layout")
 LAYOUT_CACHE_KEEP = 40  # entries (~3 MB each): the next random picks and recent wallpapers
 
@@ -548,12 +550,15 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
             ok &= (X + w + gap <= ax) | (ax + aw + gap <= X) | (Y + h + gap <= ay) | (ay + ah + gap <= Y)
         return ok
 
-    def spots(w, h, busiest, pad, use_taken):
-        """Every free grid spot as (score, xs, ys) arrays; lower score = better."""
+    def spots(w, h, busiest, pad, use_taken, corner=0):
+        """Every free grid spot as (score, xs, ys) arrays; lower score = better. corner: not within this of
+        a side and the top/bottom at once."""
         Y, X = (a.ravel() for a in np.meshgrid(np.arange(pad, H - h - pad + 1, stride),
                                                 np.arange(pad, W - w - pad + 1, stride), indexing="ij"))
         var = busyness(X, Y, w, h)
         ok = free(X, Y, w, h) if use_taken else np.ones(len(X), bool)
+        if corner:
+            ok &= (np.minimum(X, W - w - X) >= corner) | (np.minimum(Y, H - h - Y) >= corner)
         return ((-var if busiest else var) + on_subject(X, Y, w, h))[ok], X[ok], Y[ok]
 
     def stack(dims, m, limit):
@@ -682,9 +687,12 @@ def layout(image_path, screen_width, screen_height, widgets, avoid, gap=24, padd
     for i in sorted((i for i in range(len(widgets)) if out[i] is None), key=lambda i: -widgets[i]["w"] * widgets[i]["h"]):
         # roomy margins first; tighter ones if that is where the quiet is or the screen is getting full;
         # overlap only as a last resort
-        levels = [[f for f in ((k, *spots(w, h, bool(widgets[i].get("busiest")), pad, use_taken))
+        # the clock ("alone") never hugs an edge or sits in a corner, unless nothing else fits
+        tries = ([(paddings[0], True, CLOCK_CORNER), (CLOCK_EDGE, True, CLOCK_CORNER), (CLOCK_EDGE, False, CLOCK_CORNER)]
+                 if widgets[i].get("alone") else [(pad, True, 0) for pad in paddings]) + [(0, False, 0)]
+        levels = [[f for f in ((k, *spots(w, h, bool(widgets[i].get("busiest")), pad, use_taken, corner))
                                for k, (w, h) in enumerate(sizes[i])) if len(f[1])]
-                  for pad, use_taken in [(pad, True) for pad in paddings] + [(0, False)]]
+                  for pad, use_taken, corner in tries]
         best = min(f[1].min() for found in levels[:-1] for f in found) if any(levels[:-1]) else None
         found = next(found for found in levels if found and (best is None or min(f[1].min() for f in found) <= best + slack))
         best = min(f[1].min() for f in found)
@@ -761,7 +769,17 @@ def _layout_self_test():
         res = layout(path, 1920, 1080, widgets, [], seed=seed, reserved={"top": 45})
         for r, wd in zip(res, widgets):
             h = wd["sizes"][r.get("look", 0)][1] if "sizes" in wd else wd["h"]
-            assert r["center_y"] - h // 2 >= (45 if wd.get("alone") else 45 + 48), res
+            assert r["center_y"] - h // 2 >= (45 + CLOCK_EDGE if wd.get("alone") else 45 + 48), res
+    # the clock stays off the edges and out of the corners, even when the only quiet patch is a corner
+    corner_img = np.random.default_rng(1).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
+    corner_img[:320, :320] = 128
+    corner_path = os.path.join(tempfile.mkdtemp(), "c.png")
+    cv2.imwrite(corner_path, corner_img)
+    for seed in range(5):
+        r = layout(corner_path, 1920, 1080, [{"w": 240, "h": 240, "alone": True}], [], seed=seed)[0]
+        x, y = r["center_x"] - 120, r["center_y"] - 120
+        assert min(x, y, 1920 - 240 - x, 1080 - 240 - y) >= CLOCK_EDGE, r
+        assert min(x, 1920 - 240 - x) >= CLOCK_CORNER or min(y, 1080 - 240 - y) >= CLOCK_CORNER, r
     # the subject is avoided even when it is calmer than the rest: here a "person" on the plain half
     global subject_mask
     real = subject_mask
