@@ -826,6 +826,48 @@ ContentPage {
                         onCheckedChanged: { Config.options.bar.resources.alwaysShowSwap = checked }
                     }
                 }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        buttonIcon: "developer_board"
+                        text: Translation.tr("GPU")
+                        checked: Config.options.bar.resources.alwaysShowGpu
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowGpu = checked }
+                    }
+                    ConfigSwitch {
+                        buttonIcon: "thermostat"
+                        text: Translation.tr("GPU Temperature")
+                        checked: Config.options.bar.resources.alwaysShowGpuTemp
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowGpuTemp = checked }
+                    }
+                }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        buttonIcon: "memory_alt"
+                        text: Translation.tr("VRAM")
+                        checked: Config.options.bar.resources.alwaysShowVram
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowVram = checked }
+                    }
+                }
+                // which GPUs the bar and its popup show; a string so the switches stay put while readings change
+                Repeater {
+                    id: gpuSwitches
+                    readonly property string gpuList: ResourceUsage.gpus.map(g => g.key + "\t" + g.name).join("\n")
+                    model: gpuList ? gpuList.split("\n") : []
+                    delegate: ConfigSwitch {
+                        required property string modelData
+                        readonly property string key: modelData.split("\t")[0]
+                        buttonIcon: "developer_board"
+                        text: Translation.tr("Show %1").arg(modelData.split("\t")[1])
+                        checked: !Config.options.bar.resources.hiddenGpus.includes(key)
+                        onCheckedChanged: {
+                            const hidden = [...Config.options.bar.resources.hiddenGpus].filter(k => k !== key);
+                            if (!checked) hidden.push(key);
+                            if (hidden.length !== Config.options.bar.resources.hiddenGpus.length) Config.options.bar.resources.hiddenGpus = hidden;
+                        }
+                    }
+                }
                 ConfigSelectionArray {
                     text: Translation.tr("Resources style")
                     icon: "style"

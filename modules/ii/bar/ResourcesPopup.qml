@@ -7,6 +7,9 @@ import Quickshell.Io
 StyledPopup {
     id: root
 
+    // a string so the cards stay put while the readings change
+    readonly property string gpuKeys: ResourceUsage.gpus.map(g => g.key).filter(k => !Config.options.bar.resources.hiddenGpus.includes(k)).join(",")
+
     function formatKB(kb) {
         return (kb / (1024 * 1024)).toFixed(1) + " GB"
     }
@@ -54,6 +57,28 @@ StyledPopup {
                 iconShape: MaterialShape.Shape.Circle
                 value: ResourceUsage.diskUsedPercentage
                 sublabel: root.formatKB(ResourceUsage.diskUsed) + " / " + root.formatKB(ResourceUsage.diskTotal)
+            }
+        }
+
+        Column {
+            spacing: 5
+            visible: gpuRepeater.count > 0
+
+            Repeater {
+                id: gpuRepeater
+                model: root.gpuKeys ? root.gpuKeys.split(",") : []
+                ResourceCard {
+                    required property string modelData
+                    readonly property var gpu: ResourceUsage.gpus.find(g => g.key === modelData) ?? null
+                    label: gpu?.name ?? "GPU"
+                    iconText: gpu?.icon ?? "developer_board"
+                    iconShape: MaterialShape.Shape.Cookie7Sided
+                    value: gpu?.usage ?? 0
+                    sublabel: `${Math.round(gpu?.temp ?? 0)}°C · ${root.formatKB(gpu?.vramUsed ?? 0)} / ${root.formatKB(gpu?.vramTotal ?? 0)}`
+                    sublabelColor: (gpu?.temp ?? 0) > 85 ? Appearance.colors.colError
+                        : (gpu?.temp ?? 0) > 70 ? Appearance.m3colors.m3tertiary
+                        : Appearance.colors.colOnLayer1
+                }
             }
         }
     }

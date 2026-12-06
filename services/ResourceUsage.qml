@@ -7,7 +7,7 @@ import Quickshell
 import Quickshell.Io
 
 /**
- * Simple polled resource usage service with RAM, Swap, CPU and Disk usage.
+ * Simple polled resource usage service with RAM, Swap, CPU, Disk and GPU usage.
  */
 Singleton {
     id: root
@@ -102,6 +102,65 @@ Singleton {
         }
     }
 
+    // GPUs, discrete (NVIDIA) first: [{ key, name, short, icon, usage (0-1), temp (°C), vramUsed, vramTotal (KB) }]
+    readonly property var gpus: [...nvidiaGpus, ...amdGpus]
+    property var nvidiaGpus: []
+    property var amdGpus: []
+    property var amdDevices: []   // [{ key, name, short, files: [busy, vram used, vram total, temp] }]
+
+    Process {
+        id: findGpusProc
+        running: true
+        command: ["sh", "-c", "for d in /sys/class/drm/card*; do case ${d##*/} in *-*) continue;; esac; v=$d/device; [ -r $v/gpu_busy_percent ] || continue; t=$(ls $v/hwmon/hwmon*/temp1_input 2>/dev/null | head -n1); printf 'amd\t%s\t%s\t%s\n' ${d##*/} $v ${t:-none}; done; command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=index,name --format=csv,noheader 2>/dev/null | sed 's/^/nvidia\t/; s/, /\t/'"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const amd = [], nv = [];
+                for (const line of text.trim().split("\n")) {
+                    const f = line.split("\t");
+                    if (f[0] === "amd" && f.length === 4)
+                        amd.push({ key: "amd-" + f[1], name: "Radeon", short: "AMD", icon: "developer_board",
+                            files: ["gpu_busy_percent", "mem_info_vram_used", "mem_info_vram_total"].map(n => `${f[2]}/${n}`).concat([f[3]]) });
+                    else if (f[0] === "nvidia" && f.length === 3)
+                        nv.push({ key: "nvidia-" + f[1], name: f[2].replace(/^NVIDIA (GeForce )?/, "").replace(/ Laptop GPU$/, ""), short: "NV", icon: "videogame_asset", usage: 0, temp: 0, vramUsed: 0, vramTotal: 0 });
+                }
+                root.amdDevices = amd;
+                root.amdGpus = amd.map(d => ({ key: d.key, name: d.name, short: d.short, icon: d.icon, usage: 0, temp: 0, vramUsed: 0, vramTotal: 0 }));
+                root.nvidiaGpus = nv;
+            }
+        }
+    }
+
+    Process {
+        id: amdProc
+        command: ["sh", "-c", "for f; do cat \"$f\" 2>/dev/null || echo 0; done", "sh", ...root.amdDevices.reduce((a, d) => a.concat(d.files), [])]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const v = text.trim().split("\n").map(Number);
+                if (v.length < root.amdDevices.length * 4) return;
+                root.amdGpus = root.amdDevices.map((d, i) => ({ key: d.key, name: d.name, short: d.short, icon: d.icon,
+                    usage: v[i * 4] / 100, vramUsed: v[i * 4 + 1] / 1024, vramTotal: v[i * 4 + 2] / 1024, temp: v[i * 4 + 3] / 1000 }));
+            }
+        }
+    }
+
+    // shortcut: nvidia-smi keeps the device open, which would stop an idle dGPU from powering down; Hyprland holds it
+    // open here anyway. Read /sys/.../power/runtime_status first if that ever matters.
+    Process {
+        running: root.consumers > 0 && root.nvidiaGpus.length > 0
+        command: ["nvidia-smi", "--query-gpu=index,utilization.gpu,temperature.gpu,memory.used,memory.total",
+            "--format=csv,noheader,nounits", "-lms", String(Config.options?.resources?.updateInterval ?? 3000)]
+        stdout: SplitParser {
+            onRead: line => {
+                const f = line.split(",").map(x => parseFloat(x));
+                const i = root.nvidiaGpus.findIndex(g => g.key === "nvidia-" + f[0]);
+                if (i < 0 || f.length < 5) return;
+                const list = root.nvidiaGpus.slice();
+                list[i] = Object.assign({}, list[i], { usage: (f[1] || 0) / 100, temp: f[2] || 0, vramUsed: (f[3] || 0) * 1024, vramTotal: (f[4] || 0) * 1024 });
+                root.nvidiaGpus = list;
+            }
+        }
+    }
+
     function kbToGbString(kb) {
         return (kb / (1024 * 1024)).toFixed(1) + " GB"
     }
@@ -153,6 +212,10 @@ Singleton {
                 diskProc.running = true
             }
             root.diskTick++
+            if (root.amdDevices.length > 0) {
+                amdProc.running = false
+                amdProc.running = true
+            }
 
             const textMeminfo = fileMeminfo.text()
             memoryTotal = Number(textMeminfo.match(/MemTotal: *(\d+)/)?.[1] ?? 1)

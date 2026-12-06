@@ -459,6 +459,10 @@ Singleton {
                         property real y: 100
                         property real z: 0
                         property bool vertical: false
+                        property bool expanded: false
+                        // card ids: cpu, cputemp, ram, swap, disk, battery, gpu<n>, gpu<n>temp, gpu<n>vram (n: ResourceUsage.gpus index)
+                        property list<string> cards: ["cpu", "ram", "gpu0"]
+                        property list<string> moreCards: ["cputemp", "gpu0temp", "gpu0vram", "gpu1", "gpu1temp", "gpu1vram", "swap", "disk"]
                     }
 
                     property JsonObject timers: JsonObject {
@@ -557,6 +561,10 @@ Singleton {
                     property bool alwaysShowCpuTemp: false
                     property bool alwaysShowDisk: false
                     property bool alwaysShowRam: true
+                    property bool alwaysShowGpu: true
+                    property bool alwaysShowGpuTemp: false
+                    property bool alwaysShowVram: false
+                    property list<string> hiddenGpus: [] // ResourceUsage.gpus keys left out of the bar and its popup
                     property int memoryWarningThreshold: 95
                     property int swapWarningThreshold: 85
                     property int cpuWarningThreshold: 90

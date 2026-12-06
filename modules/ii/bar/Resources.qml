@@ -16,6 +16,30 @@ BarWidgetSwitcherArea {
 
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
 
+    // GPU chips as "<gpu index>:<u|t|v>" (usage, temperature, VRAM); a string so the Repeaters only rebuild when
+    // the choice changes, not on every reading
+    readonly property string gpuSpec: {
+        const o = Config.options.bar.resources;
+        const kinds = (o.alwaysShowGpu ? "u" : "") + (o.alwaysShowGpuTemp ? "t" : "") + (o.alwaysShowVram ? "v" : "");
+        const out = [];
+        ResourceUsage.gpus.forEach((g, i) => {
+            if (!o.hiddenGpus.includes(g.key)) for (const k of kinds) out.push(`${i}:${k}`);
+        });
+        return out.join(",");
+    }
+    readonly property var gpuItems: gpuSpec ? gpuSpec.split(",") : []
+
+    component GpuResource: Resource {
+        required property string modelData
+        readonly property string kind: modelData.split(":")[1]
+        readonly property var gpu: ResourceUsage.gpus[parseInt(modelData)] ?? null
+        contentColor: root.contentColor
+        contentColorOverridden: root.contentColorOverridden
+        iconName: kind === "t" ? "thermostat" : kind === "v" ? "memory_alt" : (gpu?.icon ?? "developer_board")
+        label: (gpu?.short ?? "GPU") + (kind === "t" ? "°" : kind === "v" ? "M" : "")
+        percentage: !gpu ? 0 : kind === "t" ? gpu.temp / 100 : kind === "v" ? (gpu.vramTotal > 0 ? gpu.vramUsed / gpu.vramTotal : 0) : gpu.usage
+    }
+
     rowDefault: Component {
         RowLayout {
             spacing: 0
@@ -65,6 +89,10 @@ BarWidgetSwitcherArea {
                 percentage: ResourceUsage.swapUsedPercentage
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
+            }
+            Repeater {
+                model: root.gpuItems
+                GpuResource { Layout.leftMargin: 6 }
             }
         }
     }
@@ -118,6 +146,10 @@ BarWidgetSwitcherArea {
                 percentage: ResourceUsage.swapUsedPercentage
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
+            }
+            Repeater {
+                model: root.gpuItems
+                GpuResource { Layout.leftMargin: 6 }
             }
         }
     }
@@ -178,6 +210,10 @@ BarWidgetSwitcherArea {
                 percentage: ResourceUsage.swapUsedPercentage
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
             }
+            Repeater {
+                model: root.gpuItems
+                GpuResource { Layout.alignment: Qt.AlignHCenter; vertical: true }
+            }
         }
     }
 
@@ -236,6 +272,10 @@ BarWidgetSwitcherArea {
                 visible: Config.options.bar.resources.alwaysShowSwap
                 percentage: ResourceUsage.swapUsedPercentage
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
+            }
+            Repeater {
+                model: root.gpuItems
+                GpuResource { Layout.alignment: Qt.AlignHCenter; vertical: true }
             }
         }
     }

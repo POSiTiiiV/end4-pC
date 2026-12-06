@@ -1855,6 +1855,55 @@ ContentPage {
                 }
             }
             ContentSubsection {
+                id: resourceCards
+                title: Translation.tr("Resources widget")
+                Layout.bottomMargin: 10
+                readonly property var entry: Config.options.background.widgets.resources
+                // the cards it can show (ids as in Config.qml); a string so the list stays put while GPU readings change
+                readonly property string catalog: {
+                    const items = [["cpu", "planner_review", Translation.tr("CPU usage")], ["cputemp", "thermostat", Translation.tr("CPU temperature")],
+                        ["ram", "memory", Translation.tr("RAM")], ["swap", "swap_horiz", Translation.tr("Swap")], ["disk", "storage", Translation.tr("Disk")]];
+                    if (Battery.available) items.push(["battery", "battery_full", Translation.tr("Battery")]);
+                    ResourceUsage.gpus.forEach((g, i) => items.push([`gpu${i}`, "developer_board", Translation.tr("%1 usage").arg(g.name)],
+                        [`gpu${i}temp`, "thermostat", Translation.tr("%1 temperature").arg(g.name)], [`gpu${i}vram`, "memory_alt", Translation.tr("%1 VRAM").arg(g.name)]));
+                    return items.map(t => t.join("\t")).join("\n");
+                }
+                function place(id, where) {
+                    const cards = [...entry.cards].filter(c => c !== id), more = [...entry.moreCards].filter(c => c !== id);
+                    if (where === "always") cards.push(id);
+                    else if (where === "more") more.push(id);
+                    entry.cards = cards;
+                    entry.moreCards = more;
+                }
+
+                GroupedList {
+                    StyledText {
+                        Layout.leftMargin: 8
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Appearance.colors.colSubtext
+                        text: Translation.tr("Always: shown on the widget. Expanded: added when you expand it (the arrow on its top-right corner).")
+                    }
+                    Repeater {
+                        model: resourceCards.catalog ? resourceCards.catalog.split("\n") : []
+                        delegate: ConfigSelectionArray {
+                            required property string modelData
+                            readonly property var item: modelData.split("\t")
+                            enabled: resourceCards.entry.enable
+                            icon: item[1]
+                            text: item[2]
+                            currentValue: resourceCards.entry.cards.includes(item[0]) ? "always" : resourceCards.entry.moreCards.includes(item[0]) ? "more" : "off"
+                            onSelected: newValue => resourceCards.place(item[0], newValue)
+                            options: [
+                                { displayName: Translation.tr("Off"), icon: "visibility_off", value: "off" },
+                                { displayName: Translation.tr("Always"), icon: "check", value: "always" },
+                                { displayName: Translation.tr("Expanded"), icon: "expand_more", value: "more" }
+                            ]
+                        }
+                    }
+                }
+            }
+            ContentSubsection {
                 title: Translation.tr("Canvas")
                 Layout.bottomMargin: 10
 
