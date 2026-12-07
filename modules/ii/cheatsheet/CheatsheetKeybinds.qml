@@ -5,6 +5,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 Item {
     id: root
@@ -12,7 +13,7 @@ Item {
     property real spacing: 20
     property real titleSpacing: 7
     property real padding: 4
-    implicitWidth: Math.max(row.implicitWidth, groupBar.implicitWidth) + padding * 2
+    implicitWidth: Math.max(row.width, groupBar.implicitWidth) + padding * 2
     implicitHeight: groupBar.implicitHeight + spacing + row.implicitHeight + padding * 2
     // Excellent symbol explaination and source :
     // http://xahlee.info/comp/unicode_computing_symbols.html
@@ -101,12 +102,14 @@ Item {
         }
     }
 
-    Row { // Keybind columns
+    Flow { // Keybind columns; wrap to more rows when a group is wider than the screen
         id: row
         anchors.top: groupBar.bottom
         anchors.topMargin: root.spacing
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: root.spacing
+        readonly property real naturalWidth: Array.prototype.reduce.call(children, (w, c) => w + (c.implicitWidth > 0 ? c.implicitWidth + spacing : 0), -spacing)
+        width: Math.max(0, Math.min(naturalWidth, root.Screen.width * 0.9 - 80))
 
         Repeater {
             model: (root.groups[groupTabs.currentIndex] ?? []).map(section => ({ "children": [section] }))
@@ -114,7 +117,6 @@ Item {
             delegate: Column { // Keybind sections
                 spacing: root.spacing
                 required property var modelData
-                anchors.top: row.top
 
                 Repeater {
                     model: modelData.children
