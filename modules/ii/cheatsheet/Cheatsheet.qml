@@ -104,7 +104,10 @@ Scope { // Scope
                     anchors.centerIn: parent
                     spacing: 10
 
-                    CheatsheetKeybinds {}
+                    CheatsheetKeybinds { // the size the removed Elements page gave it, so chips don't resize the window
+                        Layout.preferredWidth: Math.max(1362, implicitWidth)
+                        Layout.preferredHeight: Math.max(760, implicitHeight)
+                    }
                 }
             }
         }
