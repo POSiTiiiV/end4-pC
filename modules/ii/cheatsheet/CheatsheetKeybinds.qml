@@ -5,7 +5,6 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Window
 
 Item {
     id: root
@@ -13,8 +12,8 @@ Item {
     property real spacing: 20
     property real titleSpacing: 7
     property real padding: 4
-    implicitWidth: Math.max(row.width, groupBar.implicitWidth) + padding * 2
-    implicitHeight: groupBar.implicitHeight + spacing + row.height + padding * 2
+    implicitWidth: Math.max(row.implicitWidth, groupBar.implicitWidth, yours ? sectionBar.implicitWidth : 0) + padding * 2
+    implicitHeight: groupBar.implicitHeight + (yours ? sectionBar.implicitHeight + 8 : 0) + spacing + row.implicitHeight + padding * 2
     // Excellent symbol explaination and source :
     // http://xahlee.info/comp/unicode_computing_symbols.html
     // https://www.nerdfonts.com/cheat-sheet
@@ -92,6 +91,16 @@ Item {
         };
     })
 
+    readonly property var currentSections: groups[groupTabs.currentIndex] ?? []
+    readonly property bool yours: currentSections[0]?.name.startsWith("Your ") ?? false
+    readonly property var sectionIcons: ({ "Apps & shell": "apps", "Window": "select_window", "Workspace & column": "view_column",
+        "Touchpad gestures": "swipe", "Instagram panel": "photo_camera", "Media": "music_note" })
+    readonly property var sectionChips: yours ? currentSections.map(section => {
+        const name = section.name.replace(/^Your /, "").replace(/ binds\b/, "");
+        const title = name.charAt(0).toUpperCase() + name.slice(1);
+        return { "name": title, "icon": sectionIcons[title] ?? "keyboard" };
+    }) : []
+
     Toolbar {
         id: groupBar
         anchors.horizontalCenter: parent.horizontalCenter
@@ -102,42 +111,34 @@ Item {
         }
     }
 
-    Flow { // Keybind columns: one row when it fits the screen, else newspaper columns as short as the width allows
-        id: row
+    Toolbar { // "Yours" has many sections: pick one at a time
+        id: sectionBar
+        visible: root.yours
         anchors.top: groupBar.bottom
+        anchors.topMargin: 8
+        anchors.horizontalCenter: parent.horizontalCenter
+        enableShadow: false
+        ToolbarTabBar {
+            id: sectionTabs
+            tabButtonList: root.sectionChips
+        }
+    }
+
+    Row { // Keybind columns
+        id: row
+        anchors.top: root.yours ? sectionBar.bottom : groupBar.bottom
         anchors.topMargin: root.spacing
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: root.spacing
-        readonly property real maxWidth: root.Screen.width * 0.9 - 80
-        readonly property real maxHeight: root.Screen.height * 0.9 - 200   // chip bars, padding
-        readonly property var sections: Array.prototype.filter.call(children, c => c.implicitWidth > 0)
-        readonly property real naturalWidth: sections.reduce((w, c) => w + c.implicitWidth + spacing, -spacing)
-        readonly property bool wide: naturalWidth > maxWidth
-        function columnsWidth(h) { // what Flow.TopToBottom does with this height
-            let total = 0, colW = 0, colH = 0;
-            for (const c of sections) {
-                if (colW > 0 && colH + spacing + c.implicitHeight > h) { total += colW + spacing; colW = 0; colH = 0; }
-                colH += (colW > 0 ? spacing : 0) + c.implicitHeight;
-                colW = Math.max(colW, c.implicitWidth);
-            }
-            return total + colW;
-        }
-        readonly property real columnHeight: {
-            if (!wide) return 0;
-            for (let h = Math.max(...sections.map(c => c.implicitHeight)); h < maxHeight; h += 20)
-                if (columnsWidth(h) <= maxWidth) return h;
-            return maxHeight;   // shortcut: still too wide past this; would need scrolling
-        }
-        flow: wide ? Flow.TopToBottom : Flow.LeftToRight
-        width: wide ? columnsWidth(columnHeight) : Math.max(0, naturalWidth)
-        height: wide ? columnHeight : implicitHeight
 
         Repeater {
-            model: (root.groups[groupTabs.currentIndex] ?? []).map(section => ({ "children": [section] }))
+            model: (root.yours ? [root.currentSections[sectionTabs.currentIndex] ?? root.currentSections[0]] : root.currentSections)
+                .map(section => ({ "children": [section] }))
             
             delegate: Column { // Keybind sections
                 spacing: root.spacing
                 required property var modelData
+                anchors.top: row.top
 
                 Repeater {
                     model: modelData.children
