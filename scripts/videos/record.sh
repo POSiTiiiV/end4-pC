@@ -150,7 +150,9 @@ else
 
     trap cleanup_audio EXIT
     build_audio_source "$SOUND_FLAG" "$MIC_FLAG"
-    RECORDER_ARGS=(-f "./recording_$(getdate).mp4")
+    # Constant 60 fps: otherwise every redraw of the 144 Hz screen becomes a frame (~120 fps, uneven), which
+    # WhatsApp/ZapZap and phones play with dropped frames and drifting audio
+    RECORDER_ARGS=(-r 60 -f "./recording_$(getdate).mp4")
     # Encode on an integrated GPU (VA-API) when there is one: software x264 took several CPU cores,
     # worst with a moving visualizer. The software encoder stays as the fallback.
     HW_ARGS=()
