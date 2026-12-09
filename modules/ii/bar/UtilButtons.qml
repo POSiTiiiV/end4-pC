@@ -110,6 +110,7 @@ Item {
 
                 CircleUtilButton {
                     id: btn
+                    focusPolicy: Qt.NoFocus
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     colBackground: recordingItem.isRecording ? Appearance.colors.colPrimaryContainer : "transparent"
@@ -153,6 +154,7 @@ Item {
         Component {
             id: screenRecordM3
             UtilButton {
+                focusPolicy: Qt.NoFocus
                 iconText: Persistent.states.record.enable ? "stop_circle" : "screen_record"
                 forceHovered: Persistent.states.record.enable
                 onClicked: Quickshell.execDetached([Directories.recordScriptPath])

@@ -93,6 +93,7 @@ StyledOverlayWidget {
 
     component BigRecorderButton: RippleButton {
         id: bigButton
+        focusPolicy: Qt.NoFocus
         required property string materialSymbol
         required property string name
         implicitHeight: 66
