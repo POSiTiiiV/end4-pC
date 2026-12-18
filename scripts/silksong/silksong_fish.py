@@ -21,7 +21,7 @@ REGION = {**dict.fromkeys(["Greymoor", "Far Fields", "Deep Docks", "The Marrow",
                            "The Abyss", "Wisp Thicket", "Moss Grotto", "Pale Lake", "Verdania"], "Mainland"),
           **dict.fromkeys(["Pharloom Bay", "Twin Isles", "The Pillars", "The Salty Shell", "Sharpshoal Reef", "Clambite Cove",
                            "Scourer's Fort", "Drowned Depths", "Saltbreak Manor", "Gamorga"], "Sea")}
-PARENT = {"Verdania": "Memorium"}
+PARENT = {"Verdania": "Memorium", "Pale Lake": "Putrified Ducts"}  # names the in-game map doesn't show; Pale Lake: far east of Putrified Ducts
 SPOT_RE = re.compile(r"^(.*?)(?: \(([^()]*)\))? \((\d+)%\)$")  # "Area (sub, sub) (28%)"
 MILESTONES = [(12, "Memory Locket"), (22, "Lava Lure"), (36, "Bedchamber Key → Lifeblood Lure"), (60, "Reeler's Memento")]
 
@@ -132,6 +132,7 @@ def self_test():
             assert (m.group(1) if m else sp) in REGION, f"no region for {sp}"
     assert spot_place("Pharloom Bay (armada, treasure island) (38%)") == "Sea › Pharloom Bay › armada, treasure island (38%)"
     assert spot_place("Greymoor (Craw Lake) (28%)") == "Mainland › Greymoor › Craw Lake (28%)"
+    assert spot_place("Pale Lake (5%)") == "Mainland › Putrified Ducts › Pale Lake (5%)"
     assert spot_place("Verdania (10%)") == "Mainland › Memorium › Verdania (10%)" and spot_place("Twin Isles (5%)") == "Sea › Twin Isles (5%)"
     # synthetic: 12 deposited, 1 carried, only Linecaster
     d = {f["id"] for f in fish[:12]}
