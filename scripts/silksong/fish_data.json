@@ -1,0 +1,966 @@
+[
+  {
+    "num": 1,
+    "id": "Reelbug Spindle",
+    "name": "Spindlefin",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Twin Isles (28%)",
+      "The Pillars (25%)",
+      "The Salty Shell (15%)"
+    ],
+    "primaryArea": "Twin Isles"
+  },
+  {
+    "num": 2,
+    "id": "Reelbug Sea Slug",
+    "name": "Slig",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Bilewater (seaside, weaver home) (38%)",
+      "Pharloom Bay (armada, behind the Seaswimmer, treasure island) (38%)",
+      "The Salty Shell (30%)"
+    ],
+    "primaryArea": "Bilewater"
+  },
+  {
+    "num": 3,
+    "id": "Reelbug Prawn Baby",
+    "name": "Squibble",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Scourer's Fort (40%)",
+      "Bilewater (seaside, weaver home) (38%)",
+      "Pharloom Bay (armada, treasure island) (38%)"
+    ],
+    "primaryArea": "Scourer's Fort"
+  },
+  {
+    "num": 4,
+    "id": "Reelbug Flit",
+    "name": "Flinnlin",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Pharloom Bay (armada, open sea, raft, treasure island) (100%)",
+      "Saltbreak Manor (29%)",
+      "Scourer's Fort (21%)"
+    ],
+    "primaryArea": "Pharloom Bay"
+  },
+  {
+    "num": 5,
+    "id": "Reelbug Sea Crab",
+    "name": "Sea Criggle",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Clambite Cove (32%)",
+      "Pharloom Bay (16%)"
+    ],
+    "primaryArea": "Clambite Cove"
+  },
+  {
+    "num": 6,
+    "id": "Reelbug Urchin",
+    "name": "Salt Urchin",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Clambite Cove (32%)",
+      "The Salty Shell (30%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Clambite Cove"
+  },
+  {
+    "num": 7,
+    "id": "Reelbug Cucumber",
+    "name": "Cuegong",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Saltbreak Manor (29%)",
+      "The Pillars (25%)"
+    ],
+    "primaryArea": "Saltbreak Manor"
+  },
+  {
+    "num": 8,
+    "id": "Reelbug Hermit Basic",
+    "name": "Shell Hermit",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Sharpshoal Reef (53%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Sharpshoal Reef"
+  },
+  {
+    "num": 9,
+    "id": "Reelbug Hermit Pod",
+    "name": "Pod Hermit",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Sharpshoal Reef (24%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Sharpshoal Reef"
+  },
+  {
+    "num": 10,
+    "id": "Reelbug Hermit Point",
+    "name": "Cone Hermit",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Sharpshoal Reef (48%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Sharpshoal Reef"
+  },
+  {
+    "num": 11,
+    "id": "Reelbug Red Crab",
+    "name": "Red Grendis",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They swim the vast, dark sea.",
+    "spots": [
+      "Pharloom Bay (treasure island) (42%)",
+      "The Pillars (25%)",
+      "Clambite Cove (16%)"
+    ],
+    "primaryArea": "Pharloom Bay"
+  },
+  {
+    "num": 12,
+    "id": "Reelbug Blue Prawn",
+    "name": "Plasmified Squibble",
+    "tier": "Uncommon",
+    "lure": "Lifeblood",
+    "lures": [
+      "Lifeblood"
+    ],
+    "hint": "Around the island wreathed in storm. Their shell has been overtaken by a foreign substance.",
+    "spots": [
+      "Saltbreak Manor (basement) (50%)",
+      "Pharloom Bay (raft, treasure island) (36%)",
+      "Gamorga (basement) (33%)"
+    ],
+    "primaryArea": "Saltbreak Manor"
+  },
+  {
+    "num": 13,
+    "id": "Reelbug Blue Tock",
+    "name": "Watertokk",
+    "tier": "Rare",
+    "lure": "Lifeblood",
+    "lures": [
+      "Lifeblood"
+    ],
+    "hint": "Around the island wreathed in storm. Their shell has been overtaken by a foreign substance.",
+    "spots": [
+      "Gamorga (basement) (36%)"
+    ],
+    "primaryArea": "Gamorga"
+  },
+  {
+    "num": 14,
+    "id": "Reelbug Deep Jelly",
+    "name": "Plasmella",
+    "tier": "Rare",
+    "lure": "Lifeblood",
+    "lures": [
+      "Lifeblood"
+    ],
+    "hint": "Around the island wreathed in storm. Their shell has been overtaken by a foreign substance.",
+    "spots": [
+      "Gamorga (basement) (24%)"
+    ],
+    "primaryArea": "Gamorga"
+  },
+  {
+    "num": 15,
+    "id": "Reelbug Seahorse",
+    "name": "Sorsha",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In wet caves choked with salt and kelp.",
+    "spots": [
+      "Drowned Depths (29%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 16,
+    "id": "Reelbug Worm",
+    "name": "Lydra",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In wet caves choked with salt and kelp.",
+    "spots": [
+      "Drowned Depths (29%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 17,
+    "id": "Reelbug Kelp Jelly",
+    "name": "Laoma",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In wet caves choked with salt and kelp.",
+    "spots": [
+      "Drowned Depths (28%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 18,
+    "id": "Reelbug Jelly",
+    "name": "Sea Gel",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In wet caves choked with salt and kelp.",
+    "spots": [
+      "Drowned Depths (25%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 19,
+    "id": "Reelbug Blue Jelly",
+    "name": "Plasmified Gel",
+    "tier": "Rare",
+    "lure": "Lifeblood",
+    "lures": [
+      "Lifeblood"
+    ],
+    "hint": "In wet caves choked with salt and kelp. Their shell has been overtaken by a foreign substance.",
+    "spots": [
+      "Drowned Depths (20%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 20,
+    "id": "Reelbug Deep Worm",
+    "name": "Plasmamor",
+    "tier": "Uncommon",
+    "lure": "Lifeblood",
+    "lures": [
+      "Lifeblood"
+    ],
+    "hint": "In wet caves choked with salt and kelp. Their shell has been overtaken by a foreign substance.",
+    "spots": [
+      "Drowned Depths (15%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 21,
+    "id": "Reelbug Grand Jelly",
+    "name": "Grand Sea Gel",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They wait in the dark at the sea's deepest depth.",
+    "spots": [
+      "Drowned Depths (26%)",
+      "Pharloom Bay (armada, treasure island) (8%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 22,
+    "id": "Reelbug Deep Fly",
+    "name": "Lady's Veil",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "They wait in the dark at the sea's deepest depth.",
+    "spots": [
+      "Drowned Depths (42%)"
+    ],
+    "primaryArea": "Drowned Depths"
+  },
+  {
+    "num": 23,
+    "id": "Reelbug Moss",
+    "name": "Mosspuggle",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In vibrant moss, far from these waters.",
+    "spots": [
+      "Wormways (22%)",
+      "Moss Grotto (19%)",
+      "Weavenest Atla (17%)"
+    ],
+    "primaryArea": "Wormways"
+  },
+  {
+    "num": 24,
+    "id": "Reelbug Dragonfly",
+    "name": "Pendralin",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In vibrant moss, far from these waters.",
+    "spots": [
+      "Weavenest Atla (36%)",
+      "Moss Grotto (32%)",
+      "Verdania (29%)"
+    ],
+    "primaryArea": "Weavenest Atla"
+  },
+  {
+    "num": 25,
+    "id": "Reelbug Bone Worm Tiny",
+    "name": "Chask",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Lava",
+      "Regular"
+    ],
+    "hint": "Beneath the bone, in lava lakes.",
+    "spots": [
+      "Wormways (30%)",
+      "Deep Docks (22%)",
+      "The Marrow (22%)"
+    ],
+    "primaryArea": "Wormways"
+  },
+  {
+    "num": 26,
+    "id": "Reelbug Bone Basic",
+    "name": "Marrowmunda",
+    "tier": "Common",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Beneath the bone, in lava lakes.",
+    "spots": [
+      "The Marrow (29%)",
+      "Deep Docks (11%)",
+      "Far Fields (11%)"
+    ],
+    "primaryArea": "The Marrow"
+  },
+  {
+    "num": 27,
+    "id": "Reelbug Bone Worm",
+    "name": "Borne",
+    "tier": "Uncommon",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Beneath the bone, in lava lakes.",
+    "spots": [
+      "Deep Docks (22%)",
+      "The Marrow (22%)",
+      "Weavenest Atla (14%)"
+    ],
+    "primaryArea": "Deep Docks"
+  },
+  {
+    "num": 28,
+    "id": "Reelbug Rock",
+    "name": "Chuttle",
+    "tier": "Uncommon",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Beneath the bone, in lava lakes.",
+    "spots": [
+      "Weavenest Atla (23%)",
+      "Deep Docks (Forge) (21%)",
+      "The Abyss (14%)"
+    ],
+    "primaryArea": "Weavenest Atla"
+  },
+  {
+    "num": 29,
+    "id": "Reelbug Rock Glow",
+    "name": "Gem Chuttle",
+    "tier": "Rare",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Near steel structures, built to mine blazing stone.",
+    "spots": [
+      "Deep Docks (Forge) (29%)",
+      "The Abyss (29%)",
+      "Far Fields (11%)"
+    ],
+    "primaryArea": "Deep Docks"
+  },
+  {
+    "num": 30,
+    "id": "Reelbug Tar Slug",
+    "name": "Lavaslig",
+    "tier": "Common",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Near steel structures, built to mine blazing stone.",
+    "spots": [
+      "Deep Docks (Forge) (29%)",
+      "The Abyss (29%)",
+      "Far Fields (11%)"
+    ],
+    "primaryArea": "Deep Docks"
+  },
+  {
+    "num": 31,
+    "id": "Reelbug Bone Urchin",
+    "name": "Skurklin",
+    "tier": "Common",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "Across cindered fields at Pharloom's base.",
+    "spots": [
+      "Far Fields (24%)",
+      "Deep Docks (11%)",
+      "The Abyss (11%)"
+    ],
+    "primaryArea": "Far Fields"
+  },
+  {
+    "num": 32,
+    "id": "Reelbug Sail",
+    "name": "Salornia",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Through sparkling waters in the bones of an ancient beast.",
+    "spots": [
+      "Far Fields (Sprintmaster Arena) (56%)"
+    ],
+    "primaryArea": "Far Fields"
+  },
+  {
+    "num": 33,
+    "id": "Reelbug Redleaf",
+    "name": "Greyleaf",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Upon the moors, in still, dark pools.",
+    "spots": [
+      "Greymoor (Craw Lake) (29%)",
+      "Wisp Thicket (9%)"
+    ],
+    "primaryArea": "Greymoor"
+  },
+  {
+    "num": 34,
+    "id": "Reelbug Greyrag",
+    "name": "Raggle",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Upon the moors, in still, dark pools.",
+    "spots": [
+      "Greymoor (Craw Lake, Crowcourt) (33%)"
+    ],
+    "primaryArea": "Greymoor"
+  },
+  {
+    "num": 35,
+    "id": "Reelbug Chunky",
+    "name": "Squarb",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Upon the moors, in still, dark pools.",
+    "spots": [
+      "Greymoor (Craw Lake, Crowcourt) (42%)"
+    ],
+    "primaryArea": "Greymoor"
+  },
+  {
+    "num": 36,
+    "id": "Reelbug Wispcroak",
+    "name": "Ooglig",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Above the grey plains, in a grove grown thick.",
+    "spots": [
+      "Wisp Thicket (43%)"
+    ],
+    "primaryArea": "Wisp Thicket"
+  },
+  {
+    "num": 37,
+    "id": "Reelbug Pondskater",
+    "name": "Pondpollo",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "It hides within the tangled wood.",
+    "spots": [
+      "Shellwood (37%)",
+      "Memorium (35%)"
+    ],
+    "primaryArea": "Shellwood"
+  },
+  {
+    "num": 38,
+    "id": "Reelbug Stick Insect",
+    "name": "Splinterswim",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "It hides within the tangled wood.",
+    "spots": [
+      "Shellwood (34%)",
+      "Memorium (22%)"
+    ],
+    "primaryArea": "Shellwood"
+  },
+  {
+    "num": 39,
+    "id": "Reelbug Kite",
+    "name": "Mandara",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "It hides within the tangled wood.",
+    "spots": [
+      "Shellwood (29%)"
+    ],
+    "primaryArea": "Shellwood"
+  },
+  {
+    "num": 40,
+    "id": "Reelbug Servitor",
+    "name": "Servitor Lis",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Beside the moss, in a shrine of spiders.",
+    "spots": [
+      "Weavenest Atla (45%)",
+      "Bilewater (weaver home) (36%)"
+    ],
+    "primaryArea": "Weavenest Atla"
+  },
+  {
+    "num": 41,
+    "id": "Reelbug Gold Spindle",
+    "name": "Gildspindle",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Atop the grand citadel, in waters flowing fast.",
+    "spots": [
+      "High Halls (30%)"
+    ],
+    "primaryArea": "High Halls"
+  },
+  {
+    "num": 42,
+    "id": "Reelbug Angel",
+    "name": "Engel",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Atop the grand citadel, in waters flowing fast.",
+    "spots": [
+      "High Halls (24%)"
+    ],
+    "primaryArea": "High Halls"
+  },
+  {
+    "num": 43,
+    "id": "Reelbug Cauldron Bug",
+    "name": "Smelg",
+    "tier": "Common",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "In smelting pools buried below the gilded capital.",
+    "spots": [
+      "Underworks (29%)"
+    ],
+    "primaryArea": "Underworks"
+  },
+  {
+    "num": 44,
+    "id": "Reelbug Shardswimmer",
+    "name": "Shardfin",
+    "tier": "Uncommon",
+    "lure": "Lava",
+    "lures": [
+      "Lava"
+    ],
+    "hint": "In smelting pools buried below the gilded capital.",
+    "spots": [
+      "Underworks (29%)",
+      "Far Fields (24%)"
+    ],
+    "primaryArea": "Underworks"
+  },
+  {
+    "num": 45,
+    "id": "Reelbug Coralnut",
+    "name": "Crust Urchin",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In the fortress prison, where crust meets stone.",
+    "spots": [
+      "The Slab (40%)"
+    ],
+    "primaryArea": "The Slab"
+  },
+  {
+    "num": 46,
+    "id": "Reelbug Iceshard",
+    "name": "Okara-kara",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Search inside the frosted peak.",
+    "spots": [
+      "Mount Fay (Brightvein) (45%)"
+    ],
+    "primaryArea": "Mount Fay"
+  },
+  {
+    "num": 47,
+    "id": "Reelbug Iceflake",
+    "name": "Mneminite",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Search inside the frosted peak.",
+    "spots": [
+      "Mount Fay (Brightvein) (39%)"
+    ],
+    "primaryArea": "Mount Fay"
+  },
+  {
+    "num": 48,
+    "id": "Reelbug Grand Iceflake",
+    "name": "Mnemonodite",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Search inside the frosted peak.",
+    "spots": [
+      "Mount Fay (Brightvein) (42%)"
+    ],
+    "primaryArea": "Mount Fay"
+  },
+  {
+    "num": 49,
+    "id": "Reelbug Scuttler",
+    "name": "Scutter",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Cast beside the many cages.",
+    "spots": [
+      "The Abyss (100%)",
+      "Wisp Thicket (35%)",
+      "The Slab (20%)"
+    ],
+    "primaryArea": "The Abyss"
+  },
+  {
+    "num": 50,
+    "id": "Reelbug Mucklip",
+    "name": "Mucklip",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Cast beside the many cages.",
+    "spots": [
+      "Sinner's Road (30%)",
+      "Wisp Thicket (24%)",
+      "Bilewater (seaside) (11%)"
+    ],
+    "primaryArea": "Sinner's Road"
+  },
+  {
+    "num": 51,
+    "id": "Reelbug Mosquito Larva",
+    "name": "Squittle",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In waters choked by maggots and muck.",
+    "spots": [
+      "Bilewater (seaside, weaver home) (36%)",
+      "Sinner's Road (36%)",
+      "Pharloom Bay (13%)"
+    ],
+    "primaryArea": "Bilewater"
+  },
+  {
+    "num": 52,
+    "id": "Reelbug Swamp Worm",
+    "name": "Morg",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In waters choked by maggots and muck.",
+    "spots": [
+      "Sinner's Road (36%)",
+      "Wisp Thicket (29%)",
+      "Bilewater (seaside, weaver home) (22%)"
+    ],
+    "primaryArea": "Sinner's Road"
+  },
+  {
+    "num": 53,
+    "id": "Reelbug Muckbaby",
+    "name": "Scradlug",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In waters choked by maggots and muck.",
+    "spots": [
+      "Bilewater (62%)",
+      "Pharloom Bay (26%)"
+    ],
+    "primaryArea": "Bilewater"
+  },
+  {
+    "num": 54,
+    "id": "Reelbug Goldsack",
+    "name": "Golsac",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "In waters choked by maggots and muck.",
+    "spots": [
+      "Bilewater (seaside) (14%)",
+      "Putrified Ducts (8%)",
+      "Pale Lake (4%)"
+    ],
+    "primaryArea": "Bilewater"
+  },
+  {
+    "num": 55,
+    "id": "Reelbug Mosquito Spit Larva",
+    "name": "Spit Squittle",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Within once flowing waters turned sick and stagnant.",
+    "spots": [
+      "Pale Lake (38%)",
+      "Putrified Ducts (38%)"
+    ],
+    "primaryArea": "Pale Lake"
+  },
+  {
+    "num": 56,
+    "id": "Reelbug Gourd",
+    "name": "Gorrag",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Within once flowing waters turned sick and stagnant.",
+    "spots": [
+      "Pale Lake (23%)",
+      "Putrified Ducts (23%)"
+    ],
+    "primaryArea": "Pale Lake"
+  },
+  {
+    "num": 57,
+    "id": "Reelbug Redwing",
+    "name": "Whitewing",
+    "tier": "Common",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Swimming shallow in the purest, palest waters.",
+    "spots": [
+      "Pale Lake (40%)",
+      "Bilewater (35%)",
+      "Far Fields (Sprintmaster Arena) (28%)"
+    ],
+    "primaryArea": "Pale Lake"
+  },
+  {
+    "num": 58,
+    "id": "Reelbug White Flit",
+    "name": "Fleur",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Swimming shallow in the purest, palest waters.",
+    "spots": [
+      "Pale Lake (45%)"
+    ],
+    "primaryArea": "Pale Lake"
+  },
+  {
+    "num": 59,
+    "id": "Reelbug Long Kite",
+    "name": "Floonid",
+    "tier": "Rare",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Swimming shallow in the purest, palest waters.",
+    "spots": [
+      "Bilewater (35%)",
+      "Pale Lake (32%)"
+    ],
+    "primaryArea": "Bilewater"
+  },
+  {
+    "num": 60,
+    "id": "Reelbug Cloverleaf",
+    "name": "Greenleaf",
+    "tier": "Uncommon",
+    "lure": "Regular",
+    "lures": [
+      "Regular"
+    ],
+    "hint": "Once alive in green caves lost to time. Could it still exist?",
+    "spots": [
+      "Memorium (48%)",
+      "Verdania (36%)"
+    ],
+    "primaryArea": "Memorium"
+  }
+]

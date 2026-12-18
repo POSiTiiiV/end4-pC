@@ -156,6 +156,15 @@ Singleton {
                     property real width: 460
                     property real height: 330
                 }
+                property JsonObject silksong: JsonObject {
+                    property bool pinned: false
+                    property bool clickthrough: false
+                    property real x: 910
+                    property real y: 120
+                    property real width: 440
+                    property real height: 560
+                    property int tabIndex: 0
+                }
             }
 
             property JsonObject timer: JsonObject {
