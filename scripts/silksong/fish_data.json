@@ -29,7 +29,9 @@
     "spots": [
       "Bilewater (seaside, weaver home) (38%)",
       "Pharloom Bay (armada, behind the Seaswimmer, treasure island) (38%)",
-      "The Salty Shell (30%)"
+      "The Salty Shell (30%)",
+      "Drowned Depths (26%)",
+      "Twin Isles (22%)"
     ],
     "primaryArea": "Bilewater"
   },
@@ -46,7 +48,9 @@
     "spots": [
       "Scourer's Fort (40%)",
       "Bilewater (seaside, weaver home) (38%)",
-      "Pharloom Bay (armada, treasure island) (38%)"
+      "Pharloom Bay (armada, treasure island) (38%)",
+      "Saltbreak Manor (29%)",
+      "Twin Isles (22%)"
     ],
     "primaryArea": "Scourer's Fort"
   },
@@ -365,7 +369,8 @@
     "spots": [
       "Wormways (22%)",
       "Moss Grotto (19%)",
-      "Weavenest Atla (17%)"
+      "Weavenest Atla (17%)",
+      "Bone Bottom (Bonegrave) (13%)"
     ],
     "primaryArea": "Wormways"
   },
@@ -382,7 +387,9 @@
     "spots": [
       "Weavenest Atla (36%)",
       "Moss Grotto (32%)",
-      "Verdania (29%)"
+      "Verdania (29%)",
+      "Bone Bottom (Bonegrave) (26%)",
+      "Memorium (24%)"
     ],
     "primaryArea": "Weavenest Atla"
   },
@@ -400,7 +407,9 @@
     "spots": [
       "Wormways (30%)",
       "Deep Docks (22%)",
-      "The Marrow (22%)"
+      "The Marrow (22%)",
+      "Weavenest Atla (14%)",
+      "Far Fields (11%)"
     ],
     "primaryArea": "Wormways"
   },
@@ -417,7 +426,9 @@
     "spots": [
       "The Marrow (29%)",
       "Deep Docks (11%)",
-      "Far Fields (11%)"
+      "Far Fields (11%)",
+      "The Abyss (11%)",
+      "Weavenest Atla (11%)"
     ],
     "primaryArea": "The Marrow"
   },
@@ -434,7 +445,9 @@
     "spots": [
       "Deep Docks (22%)",
       "The Marrow (22%)",
-      "Weavenest Atla (14%)"
+      "Weavenest Atla (14%)",
+      "Far Fields (11%)",
+      "The Abyss (11%)"
     ],
     "primaryArea": "Deep Docks"
   },
@@ -451,7 +464,9 @@
     "spots": [
       "Weavenest Atla (23%)",
       "Deep Docks (Forge) (21%)",
-      "The Abyss (14%)"
+      "The Abyss (14%)",
+      "Far Fields (14%)",
+      "The Marrow (8%)"
     ],
     "primaryArea": "Weavenest Atla"
   },
@@ -468,7 +483,8 @@
     "spots": [
       "Deep Docks (Forge) (29%)",
       "The Abyss (29%)",
-      "Far Fields (11%)"
+      "Far Fields (11%)",
+      "Weavenest Atla (11%)"
     ],
     "primaryArea": "Deep Docks"
   },
@@ -485,7 +501,8 @@
     "spots": [
       "Deep Docks (Forge) (29%)",
       "The Abyss (29%)",
-      "Far Fields (11%)"
+      "Far Fields (11%)",
+      "Weavenest Atla (11%)"
     ],
     "primaryArea": "Deep Docks"
   },
@@ -502,7 +519,8 @@
     "spots": [
       "Far Fields (24%)",
       "Deep Docks (11%)",
-      "The Abyss (11%)"
+      "The Abyss (11%)",
+      "Weavenest Atla (11%)"
     ],
     "primaryArea": "Far Fields"
   },
@@ -779,7 +797,9 @@
     "spots": [
       "The Abyss (100%)",
       "Wisp Thicket (35%)",
-      "The Slab (20%)"
+      "The Slab (20%)",
+      "Memorium (17%)",
+      "Shellwood (17%)"
     ],
     "primaryArea": "The Abyss"
   },
@@ -830,7 +850,9 @@
     "spots": [
       "Sinner's Road (36%)",
       "Wisp Thicket (29%)",
-      "Bilewater (seaside, weaver home) (22%)"
+      "Bilewater (seaside, weaver home) (22%)",
+      "Pharloom Bay (22%)",
+      "Putrified Ducts (13%)"
     ],
     "primaryArea": "Sinner's Road"
   },
@@ -863,7 +885,8 @@
     "spots": [
       "Bilewater (seaside) (14%)",
       "Putrified Ducts (8%)",
-      "Pale Lake (4%)"
+      "Pale Lake (4%)",
+      "Sinner's Road (2%)"
     ],
     "primaryArea": "Bilewater"
   },

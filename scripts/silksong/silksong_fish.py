@@ -18,7 +18,7 @@ SLOT_RE = re.compile(r"^user([1-4])\.dat$")  # not user1_1.1.33404.dat or .bak f
 # self-test fails if a spot's area has no region.
 REGION = {**dict.fromkeys(["Greymoor", "Far Fields", "Deep Docks", "The Marrow", "Wormways", "Shellwood", "Bilewater", "Mount Fay",
                            "Sinner's Road", "Putrified Ducts", "The Slab", "Memorium", "High Halls", "Underworks", "Weavenest Atla",
-                           "The Abyss", "Wisp Thicket", "Moss Grotto", "Pale Lake", "Verdania"], "Mainland"),
+                           "The Abyss", "Wisp Thicket", "Moss Grotto", "Pale Lake", "Verdania", "Bone Bottom"], "Mainland"),
           **dict.fromkeys(["Pharloom Bay", "Twin Isles", "The Pillars", "The Salty Shell", "Sharpshoal Reef", "Clambite Cove",
                            "Scourer's Fort", "Drowned Depths", "Saltbreak Manor", "Gamorga"], "Sea")}
 # Names the in-game map doesn't show as their own place: the map area they sit inside (Pale Lake: 3 fish guides; Weavenest Atla: its
