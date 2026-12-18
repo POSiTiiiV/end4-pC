@@ -354,7 +354,7 @@ StyledOverlayWidget {
                 StyledText {
                     Layout.fillWidth: true
                     text: card.modelData.place
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
                 StyledText {
                     text: card.modelData.caught + " / " + card.modelData.total

@@ -15,13 +15,18 @@ GLOBS = [
 ]
 SLOT_RE = re.compile(r"^user([1-4])\.dat$")  # not user1_1.1.33404.dat or .bak files
 # Region of every area name in fish_data.json (theclick.gg Reelbug guide's Mainland / Sea of Sorrow tables, 2026-12-18);
-# self-test fails if a spot's area is missing here. Verdania is a section of Memorium.
+# self-test fails if a spot's area has no region.
 REGION = {**dict.fromkeys(["Greymoor", "Far Fields", "Deep Docks", "The Marrow", "Wormways", "Shellwood", "Bilewater", "Mount Fay",
                            "Sinner's Road", "Putrified Ducts", "The Slab", "Memorium", "High Halls", "Underworks", "Weavenest Atla",
                            "The Abyss", "Wisp Thicket", "Moss Grotto", "Pale Lake", "Verdania"], "Mainland"),
           **dict.fromkeys(["Pharloom Bay", "Twin Isles", "The Pillars", "The Salty Shell", "Sharpshoal Reef", "Clambite Cove",
                            "Scourer's Fort", "Drowned Depths", "Saltbreak Manor", "Gamorga"], "Sea")}
-PARENT = {"Verdania": "Memorium", "Pale Lake": "Putrified Ducts"}  # names the in-game map doesn't show; Pale Lake: far east of Putrified Ducts
+# Names the in-game map doesn't show as their own place: the map area they sit inside (Pale Lake: 3 fish guides; Weavenest Atla: its
+# door is in Moss Grotto). Add only what a source states; the rest are shown as their own area.
+PARENT = {"Pale Lake": "Putrified Ducts", "Weavenest Atla": "Moss Grotto"}
+# Short landmark for the names that are hard to find from the name alone (shown after the name; one spot per area per fish)
+NOTE = {"Pale Lake": "far east, by Fleatopia", "Verdania": "Act 3, entrance east of Craw Lake in Greymoor",
+        "Wisp Thicket": "between Greymoor and Underworks"}
 SPOT_RE = re.compile(r"^(.*?)(?: \(([^()]*)\))? \((\d+)%\)$")  # "Area (sub, sub) (28%)"
 MILESTONES = [(12, "Memory Locket"), (22, "Lava Lure"), (36, "Bedchamber Key → Lifeblood Lure"), (60, "Reeler's Memento")]
 
@@ -33,7 +38,8 @@ def load_fish():
 
 def place(area, sub=""):
     """'Mainland › Greymoor › Craw Lake' (region, parent area, area, sub-area)."""
-    return " › ".join(x for x in (REGION.get(area), PARENT.get(area), area, sub) if x)
+    name = area + (" — " + NOTE[area] if area in NOTE else "")
+    return " › ".join(x for x in (REGION.get(area), PARENT.get(area), name, sub) if x)
 
 
 def spot_place(spot):
@@ -132,8 +138,10 @@ def self_test():
             assert (m.group(1) if m else sp) in REGION, f"no region for {sp}"
     assert spot_place("Pharloom Bay (armada, treasure island) (38%)") == "Sea › Pharloom Bay › armada, treasure island (38%)"
     assert spot_place("Greymoor (Craw Lake) (28%)") == "Mainland › Greymoor › Craw Lake (28%)"
-    assert spot_place("Pale Lake (5%)") == "Mainland › Putrified Ducts › Pale Lake (5%)"
-    assert spot_place("Verdania (10%)") == "Mainland › Memorium › Verdania (10%)" and spot_place("Twin Isles (5%)") == "Sea › Twin Isles (5%)"
+    assert spot_place("Pale Lake (5%)") == "Mainland › Putrified Ducts › Pale Lake — far east, by Fleatopia (5%)"
+    assert spot_place("Verdania (10%)").startswith("Mainland › Verdania — Act 3") and spot_place("Twin Isles (5%)") == "Sea › Twin Isles (5%)"
+    assert spot_place("Weavenest Atla (3%)") == "Mainland › Moss Grotto › Weavenest Atla (3%)"
+    assert set(PARENT) | set(NOTE) <= set(REGION)
     # synthetic: 12 deposited, 1 carried, only Linecaster
     d = {f["id"] for f in fish[:12]}
     s = build(fish, d, {fish[12]["id"]: 2}, True, False, False)
