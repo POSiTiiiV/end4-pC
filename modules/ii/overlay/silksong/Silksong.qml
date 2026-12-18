@@ -30,7 +30,7 @@ StyledOverlayWidget {
         } catch (e) {}
     }
     function matches(f) {
-        const hay = [f.name, f.primaryArea, f.lure, f.tier, f.hint, ...f.spots].join(" ").toLowerCase();
+        const hay = [f.name, f.primaryArea, f.lure, f.tier, f.hint, f.primaryPlace, ...f.places].join(" ").toLowerCase();
         return root.query.toLowerCase().split(/\s+/).every(w => hay.includes(w));
     }
     function lureName(l) { return l === "Regular" ? Translation.tr("Basic") : l; }
@@ -43,7 +43,7 @@ StyledOverlayWidget {
         const by = new Map();
         for (const f of fish) {
             let a = by.get(f.primaryArea);
-            if (!a) { a = { name: f.primaryArea, total: 0, caught: 0, hit: false, missing: [] }; by.set(f.primaryArea, a); }
+            if (!a) { a = { name: f.primaryArea, place: f.primaryPlace, total: 0, caught: 0, hit: false, missing: [] }; by.set(f.primaryArea, a); }
             a.total++;
             const m = matches(f);
             a.hit = a.hit || m;
@@ -299,10 +299,8 @@ StyledOverlayWidget {
                 StyledText {
                     Layout.fillWidth: true
                     visible: row.mode === "missing"
-                    text: row.modelData.spots.join("  ·  ")
+                    text: row.modelData.places.join("\n") // one spot per line: Region › Area › Sub-area (catch %)
                     wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
                     font.pixelSize: Appearance.font.pixelSize.smallie
                     color: Appearance.colors.colOnLayer1
                 }
@@ -319,7 +317,7 @@ StyledOverlayWidget {
                 }
                 StyledText {
                     visible: row.mode === "collected"
-                    text: row.modelData.primaryArea
+                    text: row.modelData.primaryPlace
                     font.pixelSize: Appearance.font.pixelSize.smallie
                     color: Appearance.colors.colSubtext
                 }
@@ -355,7 +353,7 @@ StyledOverlayWidget {
                 spacing: 6
                 StyledText {
                     Layout.fillWidth: true
-                    text: card.modelData.name
+                    text: card.modelData.place
                     elide: Text.ElideRight
                 }
                 StyledText {

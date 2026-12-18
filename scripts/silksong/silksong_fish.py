@@ -14,12 +14,32 @@ GLOBS = [
     "~/.local/share/Steam/steamapps/compatdata/1030300/pfx/drive_c/users/steamuser/AppData/LocalLow/Team Cherry/Hollow Knight Silksong/*/",
 ]
 SLOT_RE = re.compile(r"^user([1-4])\.dat$")  # not user1_1.1.33404.dat or .bak files
+# Region of every area name in fish_data.json (theclick.gg Reelbug guide's Mainland / Sea of Sorrow tables, 2026-12-18);
+# self-test fails if a spot's area is missing here. Verdania is a section of Memorium.
+REGION = {**dict.fromkeys(["Greymoor", "Far Fields", "Deep Docks", "The Marrow", "Wormways", "Shellwood", "Bilewater", "Mount Fay",
+                           "Sinner's Road", "Putrified Ducts", "The Slab", "Memorium", "High Halls", "Underworks", "Weavenest Atla",
+                           "The Abyss", "Wisp Thicket", "Moss Grotto", "Pale Lake", "Verdania"], "Mainland"),
+          **dict.fromkeys(["Pharloom Bay", "Twin Isles", "The Pillars", "The Salty Shell", "Sharpshoal Reef", "Clambite Cove",
+                           "Scourer's Fort", "Drowned Depths", "Saltbreak Manor", "Gamorga"], "Sea")}
+PARENT = {"Verdania": "Memorium"}
+SPOT_RE = re.compile(r"^(.*?)(?: \(([^()]*)\))? \((\d+)%\)$")  # "Area (sub, sub) (28%)"
 MILESTONES = [(12, "Memory Locket"), (22, "Lava Lure"), (36, "Bedchamber Key → Lifeblood Lure"), (60, "Reeler's Memento")]
 
 
 def load_fish():
     with open(os.path.join(HERE, "fish_data.json"), encoding="utf-8") as f:
         return json.load(f)
+
+
+def place(area, sub=""):
+    """'Mainland › Greymoor › Craw Lake' (region, parent area, area, sub-area)."""
+    return " › ".join(x for x in (REGION.get(area), PARENT.get(area), area, sub) if x)
+
+
+def spot_place(spot):
+    m = SPOT_RE.match(spot)
+    area, sub, pct = m.groups() if m else (spot, "", "")
+    return place(area, sub or "") + (f" ({pct}%)" if pct else "")
 
 
 def find_save():
@@ -58,7 +78,7 @@ def build(fish, deposited, carried, linecaster, lava, lifeblood, slot="", update
     for f in fish:
         amt = carried.get(f["id"], 0)
         status = "deposited" if f["id"] in deposited else "carried" if amt > 0 else "missing"
-        out.append({**f, "status": status, "amount": amt, "catchableNow": catchable[f["lure"]]})
+        out.append({**f, "places": [spot_place(x) for x in f["spots"]], "primaryPlace": place(f["primaryArea"]), "status": status, "amount": amt, "catchableNow": catchable[f["lure"]]})
     dep = sum(f["status"] == "deposited" for f in out)
     car = sum(f["status"] == "carried" for f in out)
     nxt = next(({"target": t, "reward": r, "remaining": t - dep} for t, r in MILESTONES if dep < t), None)
@@ -106,6 +126,13 @@ def self_test():
     ids = {f["id"] for f in fish}
     allsave = {e["Name"] for e in pd["ReelbugsDeposited"]["savedData"]} | set(carried)
     assert allsave <= ids, f"unknown save ids: {allsave - ids}"
+    for f in fish:
+        for sp in f["spots"] + [f["primaryArea"]]:
+            m = SPOT_RE.match(sp)
+            assert (m.group(1) if m else sp) in REGION, f"no region for {sp}"
+    assert spot_place("Pharloom Bay (armada, treasure island) (38%)") == "Sea › Pharloom Bay › armada, treasure island (38%)"
+    assert spot_place("Greymoor (Craw Lake) (28%)") == "Mainland › Greymoor › Craw Lake (28%)"
+    assert spot_place("Verdania (10%)") == "Mainland › Memorium › Verdania (10%)" and spot_place("Twin Isles (5%)") == "Sea › Twin Isles (5%)"
     # synthetic: 12 deposited, 1 carried, only Linecaster
     d = {f["id"] for f in fish[:12]}
     s = build(fish, d, {fish[12]["id"]: 2}, True, False, False)
